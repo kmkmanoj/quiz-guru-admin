@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuizGuru — Administration Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261211">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            purple: {
+              50: '#F5F3FF',
+              100: '#EDE9FE',
+              600: '#7C3AED',
+              700: '#6D28D9',
+              800: '#5B21B6',
+              900: '#4C1D95'
+            },
+            indigo: {
+              50: '#EEF2FF',
+              500: '#6366F1',
+              600: '#4F46E5',
+              700: '#4338CA'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-5 right-5 z-[60] flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- ==================== 1. LOGIN VIEW (DIRECT SUPABASE AUTH) ==================== -->
+  <div id="login-view" class="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-purple-900 via-indigo-900 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 border border-slate-100">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-600 text-white font-black text-2xl shadow-lg shadow-purple-500/30 mb-4">
+          QG
+        </div>
+        <h1 class="text-2xl font-black text-slate-900 tracking-tight">QuizGuru Admin Portal</h1>
+        <p class="text-sm text-slate-500 mt-1">Sign in with your administrator credentials</p>
+        <div class="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          Connected to QuizGuru Cloud (Supabase)
+        </div>
+              </div>
+
+      <form id="login-form" class="space-y-4">
+        <div class="flex border-b border-slate-200">
+          <button type="button" id="tab-login-email" class="flex-1 py-2 text-xs font-bold text-purple-700 border-b-2 border-purple-700">
+            Email & Password
+          </button>
+          <button type="button" id="tab-login-token" class="flex-1 py-2 text-xs font-medium text-slate-400 hover:text-slate-600">
+            Admin Token / JWT
+          </button>
+        </div>
+
+        <div id="login-email-fields" class="space-y-3 pt-1">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Administrator Email</label>
+            <input type="email" id="login-email-input" value="manojkadamanchi59@gmail.com" class="admin-input w-full" placeholder="admin@quizguru.app" autocomplete="username">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+            <div class="relative">
+              <input type="password" id="login-password-input" class="admin-input w-full pr-16" placeholder="Enter admin password" autocomplete="current-password">
+              <button type="button" id="btn-toggle-login-pw" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-purple-700">
+                Show
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="login-token-fields" class="hidden pt-1">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Admin Bearer / Session Token</label>
+          <textarea id="admin-token-input" rows="3" class="admin-input w-full text-xs font-mono" placeholder="Paste your verified admin JWT or session token..."></textarea>
+        </div>
+
+        <button type="submit" class="w-full py-3 px-4 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-purple-500/20 transition duration-200">
+          Sign In to Admin Console
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 2. ADMIN MAIN LAYOUT ==================== -->
+  <div id="admin-layout" class="hidden flex h-screen overflow-hidden bg-slate-50">
+
+    <!-- Sidebar -->
+    <aside id="admin-sidebar" class="w-64 bg-white border-r border-slate-200 flex flex-col z-30 transition-transform duration-300 ease-in-out fixed inset-y-0 left-0 lg:static lg:translate-x-0 -translate-x-full">
+      <div class="h-16 flex items-center px-5 border-b border-slate-100 gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-700 to-indigo-600 text-white flex items-center justify-center font-black text-base shadow-sm">
+          QG
+        </div>
+        <div>
+          <span class="font-extrabold text-slate-900 tracking-tight text-lg">QuizGuru</span>
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-purple-700">Admin Console v2</span>
+        </div>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto py-3 px-3 space-y-1">
+        <button class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="dashboard">
+          <span>📊</span> Dashboard Overview
+        </button>
+        <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="users">
+          <span>👥</span> User Management
+        </button>
+        <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="withdrawals">
+          <span>💳</span> Withdrawals & Payouts
+        </button>
+        <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="wallets">
+          <span>💰</span> Wallet & Ledger
+        </button>
+        <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="ads">
+          <span>📺</span> Ads Management
+        </button>
+        <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="announcements">
+          <span>🔔</span> Push & Auto Notifications
+        </button>
+        <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="rewards">
+          <span>⚙️</span> Reward Config
+        </button>
+        <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="quizzes">
+          <span>❓</span> Quiz Question Bank
+        </button>
+        <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="referrals">
+          <span>🎁</span> Referrals & VIP
+        </button>
+        <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="leaderboard">
+          <span>🏆</span> Leaderboard Monitor
+        </button>
+        <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="analytics">
+          <span>📈</span> Reports & CSV Export
+        </button>
+        <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="settings">
+          <span>🛡️</span> Audit Logs
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-100 flex items-center justify-between">
+        <div class="truncate mr-2">
+          <div id="admin-user-display" class="text-xs font-bold text-slate-800 truncate">Admin</div>
+          <div class="text-[10px] text-emerald-600 font-semibold">● Direct Supabase Sync</div>
+        </div>
+        <button id="btn-logout" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100" title="Sign Out">
+          🚪
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Viewport -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 lg:hidden">
+        <button id="mobile-menu-toggle" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100">☰</button>
+        <span class="font-bold text-slate-800">QuizGuru Admin</span>
+        <div class="w-8"></div>
+      </header>
+
+      <main class="flex-1 overflow-y-auto p-4 md:p-8">
+
+        <!-- ==================== SECTION 1: DASHBOARD ==================== -->
+        <section id="section-dashboard" class="content-section space-y-6">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Dashboard Overview</h2>
+              <p class="text-sm text-slate-500">Live balances, payouts, ads/app conversion rate (<span id="rate-banner-text" class="font-bold text-purple-700">200 Coins = ₹1</span>), and user activity</p>
+            </div>
+            <button onclick="loadDashboardData()" class="px-3.5 py-2 bg-purple-50 text-purple-700 text-xs font-bold rounded-lg hover:bg-purple-100 border border-purple-200">
+              ↻ Refresh Metrics
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="dashboard-metrics-grid">
+            <div class="admin-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Users</div>
+              <div id="metric-total-users" class="text-2xl font-black text-slate-900 mt-1">...</div>
+            </div>
+            <div class="admin-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Active (7 Days)</div>
+              <div id="metric-active-users" class="text-2xl font-black text-indigo-600 mt-1">...</div>
+            </div>
+            <div class="admin-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Coins Distributed</div>
+              <div id="metric-coins-earned" class="text-2xl font-black text-slate-900 mt-1">...</div>
+            </div>
+            <div class="admin-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Coins Withdrawn</div>
+              <div id="metric-coins-withdrawn" class="text-2xl font-black text-slate-900 mt-1">...</div>
+            </div>
+            <div class="admin-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Pending Withdrawals</div>
+              <div id="metric-pending-withdrawals" class="text-lg font-black text-amber-600 mt-1">...</div>
+            </div>
+            <div class="admin-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Completed Payouts</div>
+              <div id="metric-completed-payouts" class="text-2xl font-black text-emerald-600 mt-1">...</div>
+            </div>
+            <div class="admin-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Verified Quizzes</div>
+              <div id="metric-quiz-completions" class="text-2xl font-black text-slate-900 mt-1">...</div>
+            </div>
+            <div class="admin-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Active VIP Premium</div>
+              <div id="metric-active-premium" class="text-2xl font-black text-purple-600 mt-1">...</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="admin-card p-5">
+              <h3 class="text-sm font-bold text-slate-800 mb-4">Daily User Registrations (30 Days)</h3>
+              <div class="h-64"><canvas id="chart-registrations"></canvas></div>
+            </div>
+            <div class="admin-card p-5">
+              <h3 class="text-sm font-bold text-slate-800 mb-4">Daily Coins Distributed (30 Days)</h3>
+              <div class="h-64"><canvas id="chart-earnings"></canvas></div>
+            </div>
+            <div class="admin-card p-5 lg:col-span-2">
+              <h3 class="text-sm font-bold text-slate-800 mb-4">Coin Reward Distribution by Activity</h3>
+              <div class="h-64"><canvas id="chart-reward-dist"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 2: USERS ==================== -->
+        <section id="section-users" class="content-section hidden space-y-6">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">User Management</h2>
+              <p class="text-sm text-slate-500">Search players, audit wallets, adjust coins, suspend accounts, or push directly to mobile</p>
+            </div>
+            <div id="users-total-count" class="text-sm font-semibold text-slate-600">Total: 0</div>
+          </div>
+
+          <div class="admin-card p-4 flex flex-col sm:flex-row gap-3">
+            <input type="text" id="user-search-input" oninput="loadUsersData(0)" placeholder="Search by email, name, or User ID..." class="admin-input flex-1">
+            <select id="user-status-filter" onchange="loadUsersData(0)" class="admin-input">
+              <option value="ALL">All Statuses</option>
+              <option value="ACTIVE">Active Users</option>
+              <option value="SUSPENDED">Suspended Users</option>
+              <option value="ADMIN">Administrators</option>
+            </select>
+          </div>
+
+          <div class="admin-card overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Email</th>
+                  <th>Coins (₹)</th>
+                  <th>Lifetime</th>
+                  <th>Referrals</th>
+                  <th>Tier</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 3: WITHDRAWALS & PAYOUT CONFIG ==================== -->
+        <section id="section-withdrawals" class="content-section hidden space-y-6">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Withdrawals & Payout Rules</h2>
+              <p class="text-sm text-slate-500">Manage payout conversion rules (200 Coins = ₹1, 5% fee) and review requests</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="togglePayoutConfigCard()" class="px-3.5 py-2 bg-white border border-slate-300 text-slate-700 text-xs font-bold rounded-lg hover:bg-slate-50">
+                ⚙️ Edit Payout Rules
+              </button>
+              <button onclick="loadWithdrawalsData()" class="px-3.5 py-2 bg-purple-50 text-purple-700 text-xs font-bold rounded-lg hover:bg-purple-100 border border-purple-200">
+                ↻ Refresh Queue
+              </button>
+            </div>
+          </div>
+
+          <!-- Payout Config Editor Card -->
+          <div id="payout-config-card" class="hidden admin-card p-6 space-y-4 border-purple-200 bg-purple-50/30">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-bold text-slate-900">Live App Withdrawal & Conversion Rules</h3>
+              <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                <input type="checkbox" id="wc-enabled" class="w-4 h-4 accent-purple-700">
+                Withdrawals Enabled
+              </label>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Coins per ₹1</label>
+                <input type="number" id="wc-coins-per-inr" class="admin-input w-full" min="1">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Platform Fee (%)</label>
+                <input type="number" step="0.5" id="wc-fee-pct" class="admin-input w-full" min="0" max="50">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Min Coins</label>
+                <input type="number" id="wc-min-coins" class="admin-input w-full" min="1">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Max Coins</label>
+                <input type="number" id="wc-max-coins" class="admin-input w-full" min="1">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Daily Request Limit</label>
+                <input type="number" id="wc-daily-limit" class="admin-input w-full" min="1">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Max Pending Requests</label>
+                <input type="number" id="wc-max-pending" class="admin-input w-full" min="1">
+              </div>
+              <div class="col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Maintenance Message (if disabled)</label>
+                <input type="text" id="wc-maint-msg" class="admin-input w-full" placeholder="Optional notice for users">
+              </div>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button onclick="saveWithdrawalConfig()" class="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold rounded-lg">
+                💾 Save Withdrawal Config
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-indigo-50 border border-indigo-200 text-indigo-900 rounded-xl px-4 py-3 text-xs flex flex-wrap items-center gap-2">
+            <span class="font-bold">Payout Workflow:</span>
+            <span>1) <b>Approve</b> moves request to <i>Approved — Queued for Payout</i>.</span>
+            <span>2) Transfer the Net INR to the user's UPI/Bank destination.</span>
+            <span>3) Click <b>Release Payout (Mark Paid)</b> and enter the Bank/UPI UTR reference to mark <i>PAID</i> and complete the user's timeline.</span>
+          </div>
+
+          <div class="admin-card p-4 flex flex-col sm:flex-row gap-3">
+            <input type="text" id="withdrawal-search-input" oninput="loadWithdrawalsData()" placeholder="Search by destination, UTR, or user..." class="admin-input flex-1">
+            <select id="withdrawal-status-filter" onchange="loadWithdrawalsData()" class="admin-input">
+              <option value="ALL" selected>All Requests</option>
+              <option value="PENDING">Pending Review</option>
+              <option value="APPROVED">Approved (Ready to Pay)</option>
+              <option value="PROCESSING">Processing</option>
+              <option value="PAID">Paid</option>
+              <option value="REJECTED">Rejected</option>
+              <option value="FAILED">Failed</option>
+            </select>
+          </div>
+
+          <div class="admin-card overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr>
+                  <th>Req ID</th>
+                  <th>User</th>
+                  <th>Coins</th>
+                  <th>Net INR (Fee)</th>
+                  <th>Method</th>
+                  <th>Destination</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="withdrawals-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 4: WALLETS ==================== -->
+        <section id="section-wallets" class="content-section hidden space-y-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Wallet & Ledger Monitoring</h2>
+            <p class="text-sm text-slate-500">Auditable credit/debit history across all player accounts</p>
+          </div>
+          <div class="admin-card p-4 flex flex-col sm:flex-row gap-3">
+            <input type="text" id="tx-search-input" oninput="loadWalletsData()" placeholder="Search description, reference, or email..." class="admin-input flex-1">
+            <select id="tx-type-filter" onchange="loadWalletsData()" class="admin-input">
+              <option value="ALL">All Types</option>
+              <option value="CREDIT">Credits</option>
+              <option value="DEBIT">Debits</option>
+            </select>
+          </div>
+          <div class="admin-card overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr>
+                  <th>Tx ID</th>
+                  <th>User</th>
+                  <th>Amount</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                  <th>Reference</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="wallets-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 5: ADS MANAGEMENT SYSTEM ==================== -->
+        <section id="section-ads" class="content-section hidden space-y-6">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Ads Management System</h2>
+              <p class="text-sm text-slate-500">Control global AdMob switches, test/production mode, placements (where, when, between actions), and cooldown timers</p>
+            </div>
+            <button onclick="openAdPlacementModal(null)" class="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white font-bold text-sm rounded-xl shadow-sm">
+              + Add Ad Placement
+            </button>
+          </div>
+
+          <!-- Global Ad Control Panel -->
+          <div class="admin-card p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Global Ad Controls & Frequency Guardrails</h3>
+                <p class="text-xs text-slate-500">Synced live to the Android app on startup</p>
+              </div>
+              <div class="flex flex-wrap gap-4">
+                <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+                  <input type="checkbox" id="ad-global-enabled" class="w-4 h-4 accent-purple-700">
+                  Master Ads Enabled
+                </label>
+                <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer bg-amber-50 px-3 py-2 rounded-lg border border-amber-200">
+                  <input type="checkbox" id="ad-global-testmode" class="w-4 h-4 accent-amber-600">
+                  Test Ads Mode (Safe Testing)
+                </label>
+                <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer bg-purple-50 px-3 py-2 rounded-lg border border-purple-200">
+                  <input type="checkbox" id="ad-global-vip-free" class="w-4 h-4 accent-purple-700">
+                  Skip Non-Rewarded Ads for VIP
+                </label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Global Cooldown Between Any Ads (sec)</label>
+                <input type="number" id="ad-global-cooldown" min="0" class="admin-input w-full" placeholder="15">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Max Ads Per User / Day (0 = Unlimited)</label>
+                <input type="number" id="ad-global-daily-cap" min="0" class="admin-input w-full" placeholder="60">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">AdMob Application ID</label>
+                <input type="text" id="ad-global-app-id" class="admin-input w-full font-mono text-xs" placeholder="ca-app-pub-...">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Default Rewarded Ad Unit ID</label>
+                <input type="text" id="ad-global-rewarded-id" class="admin-input w-full font-mono text-xs" placeholder="ca-app-pub-...">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Default Interstitial Ad Unit ID</label>
+                <input type="text" id="ad-global-interstitial-id" class="admin-input w-full font-mono text-xs" placeholder="ca-app-pub-...">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Default Banner Ad Unit ID</label>
+                <input type="text" id="ad-global-banner-id" class="admin-input w-full font-mono text-xs" placeholder="ca-app-pub-...">
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button onclick="saveGlobalAdConfig()" class="px-5 py-2.5 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-xl shadow-sm">
+                💾 Save Global Ad Settings
+              </button>
+            </div>
+          </div>
+
+          <!-- Granular Ad Placements Table -->
+          <div class="admin-card overflow-x-auto">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Active & Scheduled Ad Placements</h3>
+                <p class="text-xs text-slate-500">Add, edit, disable, or remove where & when ads appear and their cooldown timers</p>
+              </div>
+              <button onclick="loadAdsData()" class="text-xs text-purple-700 font-bold hover:underline">↻ Refresh</button>
+            </div>
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr>
+                  <th>Placement & Key</th>
+                  <th>Where (Screen)</th>
+                  <th>When (Trigger)</th>
+                  <th>Format</th>
+                  <th>Cooldown & Cadence</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ads-placements-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 6: PUSH & AUTOMATIC NOTIFICATIONS ==================== -->
+        <section id="section-announcements" class="content-section hidden space-y-6">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Mobile Push & Automated Notifications</h2>
+              <p class="text-sm text-slate-500">Send manual OneSignal notifications directly to mobile devices or manage automated event/schedule rules</p>
+            </div>
+            <button onclick="loadAnnouncementsData()" class="px-3.5 py-2 bg-purple-50 text-purple-700 text-xs font-bold rounded-lg hover:bg-purple-100 border border-purple-200">
+              ↻ Refresh Stats & Logs
+            </button>
+          </div>
+
+          <!-- Stats Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="stat-card">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500 uppercase">Active Devices</span>
+                <span class="p-2 bg-emerald-50 text-emerald-600 rounded-lg text-sm">📱</span>
+              </div>
+              <div id="stat-active-subs" class="text-2xl font-black text-slate-900 mt-2">0</div>
+              <div class="text-[11px] text-slate-400 mt-1">OneSignal push subscribers</div>
+            </div>
+            <div class="stat-card">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500 uppercase">Push Attempts</span>
+                <span class="p-2 bg-indigo-50 text-indigo-600 rounded-lg text-sm">🚀</span>
+              </div>
+              <div id="stat-total-dispatched" class="text-2xl font-black text-slate-900 mt-2">0</div>
+              <div class="text-[11px] text-slate-400 mt-1">Total logged dispatches</div>
+            </div>
+            <div class="stat-card">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500 uppercase">Provider Accepted</span>
+                <span class="p-2 bg-purple-50 text-purple-600 rounded-lg text-sm">✓</span>
+              </div>
+              <div id="stat-provider-accepted" class="text-2xl font-black text-emerald-600 mt-2">0</div>
+              <div class="text-[11px] text-slate-400 mt-1">Accepted by OneSignal API</div>
+            </div>
+            <div class="stat-card">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-500 uppercase">Broadcasts</span>
+                <span class="p-2 bg-amber-50 text-amber-600 rounded-lg text-sm">📢</span>
+              </div>
+              <div id="stat-total-announcements" class="text-2xl font-black text-slate-900 mt-2">0</div>
+              <div class="text-[11px] text-slate-400 mt-1">Suppressed opt-outs: <span id="stat-total-suppressed">0</span></div>
+            </div>
+          </div>
+
+          <!-- Sub-tabs inside Notifications Center -->
+          <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+            <button type="button" onclick="switchNotifTab('manual')" id="notif-tab-manual" class="px-4 py-2 rounded-lg text-xs font-bold bg-purple-700 text-white">
+              🚀 Manual Mobile Push
+            </button>
+            <button type="button" onclick="switchNotifTab('auto')" id="notif-tab-auto" class="px-4 py-2 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+              ⚡ Automatic Notification Rules
+            </button>
+            <button type="button" onclick="switchNotifTab('history')" id="notif-tab-history" class="px-4 py-2 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+              📜 Broadcast & Delivery Logs
+            </button>
+          </div>
+
+          <!-- SUB-TAB A: MANUAL COMPOSER -->
+          <div id="notif-panel-manual" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 admin-card p-6 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base font-bold text-slate-900">Send Direct Push to Mobile Devices</h3>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="applyPushPreset('quiz')" class="px-2.5 py-1 text-[11px] font-bold bg-indigo-50 text-indigo-700 rounded-md hover:bg-indigo-100">🧠 Quiz</button>
+                  <button type="button" onclick="applyPushPreset('lootbox')" class="px-2.5 py-1 text-[11px] font-bold bg-amber-50 text-amber-700 rounded-md hover:bg-amber-100">🎁 Loot Box</button>
+                  <button type="button" onclick="applyPushPreset('scratch')" class="px-2.5 py-1 text-[11px] font-bold bg-pink-50 text-pink-700 rounded-md hover:bg-pink-100">✨ Scratch</button>
+                  <button type="button" onclick="applyPushPreset('referral')" class="px-2.5 py-1 text-[11px] font-bold bg-emerald-50 text-emerald-700 rounded-md hover:bg-emerald-100">🤝 Referral</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+                  <select id="compose-category" class="admin-input w-full">
+                    <option value="ANNOUNCEMENT">📢 General Announcement</option>
+                    <option value="REWARD_EARNED">🪙 Reward & Bonus Drop</option>
+                    <option value="QUIZ_REMINDER">🧠 Daily Quiz Challenge</option>
+                    <option value="SCRATCH_CARD_AVAILABLE">✨ Scratch Card Available</option>
+                    <option value="CAPTCHA_AVAILABLE">⚡ CAPTCHA Task Alert</option>
+                    <option value="LOOT_BOX_AVAILABLE">🎁 Loot Box Drop</option>
+                    <option value="REFERRAL_QUALIFIED">🤝 Referral Bonus Reminder</option>
+                    <option value="SECURITY_ALERT">🛡️ Account & Security Alert</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Target Audience</label>
+                  <select id="compose-audience" class="admin-input w-full">
+                    <option value="ALL">🌐 All Active Mobile Users</option>
+                    <option value="ACTIVE_USERS">⚡ Active Players (7 Days)</option>
+                    <option value="PREMIUM_USERS">👑 VIP Premium Users</option>
+                    <option value="FREE_USERS">🎯 Free Tier Users</option>
+                    <option value="UNQUALIFIED_REFERRALS">🤝 Pending Referrals (Cheer-Up)</option>
+                    <option value="SPECIFIC_USER">👤 Specific User (Email or ID)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="compose-specific-user-wrap" class="hidden">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Target User Email or Profile UUID</label>
+                <input id="compose-target-user" type="text" placeholder="player@gmail.com or profile UUID" class="admin-input w-full" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Open App Destination (Deep Link)</label>
+                  <select id="compose-deeplink" class="admin-input w-full text-xs font-mono">
+                    <option value="quizguru://announcements">quizguru://announcements (Inbox)</option>
+                    <option value="quizguru://home">quizguru://home (Home Screen)</option>
+                    <option value="quizguru://quiz">quizguru://quiz (Quiz Categories)</option>
+                    <option value="quizguru://scratch">quizguru://scratch (Scratch & Win)</option>
+                    <option value="quizguru://captcha">quizguru://captcha (CAPTCHA Tasks)</option>
+                    <option value="quizguru://lootbox">quizguru://lootbox (Mystery Loot Box)</option>
+                    <option value="quizguru://referral">quizguru://referral (Refer & Earn)</option>
+                    <option value="quizguru://wallet">quizguru://wallet (My Wallet)</option>
+                    <option value="quizguru://withdrawals">quizguru://withdrawals (Withdraw)</option>
+                    <option value="quizguru://leaderboard">quizguru://leaderboard (Leaderboard)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Schedule Later (Optional — blank = Immediate)</label>
+                  <input id="compose-schedule" type="datetime-local" class="admin-input w-full text-xs" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Push Title</label>
+                <input id="compose-title" type="text" maxlength="120" placeholder="e.g. Daily Mystery Loot Box is Unlocked! 🎁" class="admin-input w-full" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Push Message Body</label>
+                <textarea id="compose-body" rows="3" maxlength="500" placeholder="Enter clear notification text..." class="admin-input w-full"></textarea>
+              </div>
+
+              <div class="flex items-center justify-between pt-2">
+                <div class="text-[11px] text-slate-400">Sent via OneSignal REST API + saved to user's Notification Inbox</div>
+                <button id="btn-send-announcement" class="px-5 py-2.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white rounded-xl text-sm font-bold shadow-md flex items-center gap-2">
+                  <span>🚀</span> Send Push to Mobile
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Device Preview -->
+            <div class="admin-card p-6 flex flex-col items-center justify-center bg-slate-50">
+              <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Android Lock Screen Preview</div>
+              <div class="w-full max-w-[280px] bg-slate-900 rounded-3xl p-3.5 shadow-2xl border-4 border-slate-800">
+                <div class="flex justify-between items-center text-[10px] text-slate-400 px-2 py-1 mb-2">
+                  <span>19:45</span>
+                  <span>📶 🔋</span>
+                </div>
+                <div class="bg-slate-800/95 rounded-2xl p-3 border border-slate-700 text-white">
+                  <div class="flex items-center gap-2 mb-1.5">
+                    <div class="w-5 h-5 rounded-md bg-purple-600 flex items-center justify-center text-[10px] font-black">Q</div>
+                    <span class="text-[11px] font-semibold text-slate-300">QuizGuru</span>
+                    <span class="text-[9px] text-slate-500">• now</span>
+                  </div>
+                  <div id="preview-title" class="text-xs font-bold text-white truncate">Daily Mystery Box Ready! 🎁</div>
+                  <div id="preview-body" class="text-[11px] text-slate-300 mt-0.5 line-clamp-2">Open QuizGuru now to reveal your daily coin reward!</div>
+                  <div id="preview-deeplink" class="text-[9px] text-indigo-400 font-mono mt-1 truncate">quizguru://announcements</div>
+                </div>
+                <div class="h-24 flex items-center justify-center text-slate-600 text-xs">Android Push Preview</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-TAB B: AUTOMATIC NOTIFICATION RULES -->
+          <div id="notif-panel-auto" class="hidden space-y-4">
+            <div class="admin-card p-5 bg-indigo-50/40 border-indigo-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Automatic Mobile Notification Engine</h3>
+                <p class="text-xs text-slate-600">Control real-time DB triggers (rewards, payouts) and run scheduled engagement reminders (streaks, quizzes, pending referrals) with 1 click.</p>
+              </div>
+              <button onclick="loadAutomationsData()" class="px-3 py-1.5 bg-white border border-indigo-200 text-indigo-700 text-xs font-bold rounded-lg">↻ Reload Rules</button>
+            </div>
+            <div id="automation-rules-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+
+          <!-- SUB-TAB C: HISTORY & DELIVERY LOGS -->
+          <div id="notif-panel-history" class="hidden space-y-6">
+            <div class="admin-card overflow-x-auto">
+              <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Manual & Scheduled Broadcasts</h3>
+                <button id="btn-refresh-announcements" class="text-xs text-purple-700 font-bold hover:underline">↻ Refresh</button>
+              </div>
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr>
+                    <th>Title & Body</th>
+                    <th>Category</th>
+                    <th>Audience</th>
+                    <th>Recipients</th>
+                    <th>OneSignal Status</th>
+                    <th>Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody id="announcements-table-body"></tbody>
+              </table>
+            </div>
+
+            <div class="admin-card overflow-x-auto">
+              <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Individual Push Delivery Logs (Real-Time + Manual)</h3>
+                <button onclick="loadRecentDeliveryLogs()" class="text-xs text-purple-700 font-bold hover:underline">↻ Refresh Logs</button>
+              </div>
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr>
+                    <th>User</th>
+                    <th>Category</th>
+                    <th>Provider Status</th>
+                    <th>OneSignal ID</th>
+                    <th>Details / Error</th>
+                    <th>Attempted At</th>
+                  </tr>
+                </thead>
+                <tbody id="delivery-logs-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 7: REWARD CONFIG ==================== -->
+        <section id="section-rewards" class="content-section hidden space-y-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Reward Configuration</h2>
+            <p class="text-sm text-slate-500">Edit coin amounts, daily limits, cooldown timers, and active switches across earning activities</p>
+          </div>
+          <div class="admin-card overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr>
+                  <th>Activity Type</th>
+                  <th>Reward (Coins)</th>
+                  <th>Daily Limit</th>
+                  <th>Cooldown</th>
+                  <th>Status</th>
+                  <th>Last Updated</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="rewards-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 8: QUIZZES ==================== -->
+        <section id="section-quizzes" class="content-section hidden space-y-6">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Quiz Question Bank</h2>
+              <p class="text-sm text-slate-500">Manage quiz questions, categories, difficulty, and server-side answer keys</p>
+            </div>
+            <button onclick="openQuestionModal(null)" class="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white font-bold text-sm rounded-xl shadow-sm">
+              + Add Question
+            </button>
+          </div>
+
+          <div class="admin-card p-4 flex flex-col sm:flex-row gap-3">
+            <input type="text" id="quiz-search-input" oninput="loadQuizzesData()" placeholder="Search question text..." class="admin-input flex-1">
+            <select id="quiz-category-filter" onchange="loadQuizzesData()" class="admin-input">
+              <option value="">All Categories</option>
+            </select>
+          </div>
+
+          <div class="admin-card overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Category</th>
+                  <th>Question</th>
+                  <th>Key</th>
+                  <th>Difficulty</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="quizzes-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 9: REFERRALS & VIP ==================== -->
+        <section id="section-referrals" class="content-section hidden space-y-6">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Referrals & 24h VIP Premium</h2>
+              <p class="text-sm text-slate-500">+300 Coins to Referrer / +100 Coins to Friend after friend's 1st withdrawal + 86,400s VIP</p>
+            </div>
+            <button onclick="remindPendingReferralsNow()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm">
+              🔔 Cheer Up Pending Referrals Now
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div class="admin-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Referrals</div>
+              <div id="ref-total-count" class="text-2xl font-black text-slate-900 mt-1">...</div>
+            </div>
+            <div class="admin-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Qualified (Credited)</div>
+              <div id="ref-qualified-count" class="text-2xl font-black text-emerald-600 mt-1">...</div>
+            </div>
+            <div class="admin-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Pending 1st Withdraw</div>
+              <div id="ref-pending-count" class="text-2xl font-black text-amber-600 mt-1">...</div>
+            </div>
+            <div class="admin-card p-5">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Active VIP Users</div>
+              <div id="ref-premium-count" class="text-2xl font-black text-purple-600 mt-1">...</div>
+            </div>
+          </div>
+
+          <div class="admin-card overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Referrer</th>
+                  <th>Referred Friend</th>
+                  <th>Status</th>
+                  <th>Rewards</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="referrals-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 10: LEADERBOARD ==================== -->
+        <section id="section-leaderboard" class="content-section hidden space-y-6">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Leaderboard Monitoring (IST Sync)</h2>
+              <p class="text-sm text-slate-500">Live rankings matching the Android app Daily / Weekly / Monthly / All-Time boards</p>
+            </div>
+            <select id="leaderboard-period-select" onchange="loadLeaderboardData()" class="admin-input">
+              <option value="DAILY">Daily (Today IST)</option>
+              <option value="WEEKLY" selected>Weekly (IST)</option>
+              <option value="MONTHLY">Monthly (IST)</option>
+              <option value="ALL_TIME">All Time</option>
+            </select>
+          </div>
+          <div class="admin-card p-4">
+            <div id="leaderboard-list" class="divide-y divide-slate-100"></div>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 11: ANALYTICS & CSV EXPORT ==================== -->
+        <section id="section-analytics" class="content-section hidden space-y-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Reports & CSV Export</h2>
+            <p class="text-sm text-slate-500">Download clean CSV reports for users, withdrawals, and ledger transactions</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div class="admin-card p-6 flex flex-col justify-between">
+              <div>
+                <h3 class="font-bold text-slate-900">User Roster & Balances</h3>
+                <p class="text-xs text-slate-500 mt-1">Export registered players, coin balances, lifetime totals, and statuses.</p>
+              </div>
+              <button onclick="exportUsersCsv()" class="mt-4 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-lg">⬇ Export Users CSV</button>
+            </div>
+            <div class="admin-card p-6 flex flex-col justify-between">
+              <div>
+                <h3 class="font-bold text-slate-900">Withdrawal History</h3>
+                <p class="text-xs text-slate-500 mt-1">Export payout requests with net INR, fees, method, and UTR references.</p>
+              </div>
+              <button onclick="exportWithdrawalsCsv()" class="mt-4 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg">⬇ Export Withdrawals CSV</button>
+            </div>
+            <div class="admin-card p-6 flex flex-col justify-between">
+              <div>
+                <h3 class="font-bold text-slate-900">Ledger Transactions</h3>
+                <p class="text-xs text-slate-500 mt-1">Export complete credit & debit ledger records.</p>
+              </div>
+              <button onclick="exportTransactionsCsv()" class="mt-4 px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-lg">⬇ Export Transactions CSV</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION 12: AUDIT LOGS ==================== -->
+        <section id="section-settings" class="content-section hidden space-y-6">
+          <div class="flex justify-between items-center">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Admin Audit Logs</h2>
+              <p class="text-sm text-slate-500">Immutable security & configuration audit trail</p>
+            </div>
+            <button onclick="loadSettingsData()" class="px-3 py-1.5 bg-purple-50 text-purple-700 text-xs font-bold rounded-lg">↻ Refresh</button>
+          </div>
+          <div class="admin-card overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Action</th>
+                  <th>Admin Email</th>
+                  <th>Target Entity</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="audit-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- User Details Modal -->
+  <div id="user-details-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-start mb-4">
+        <div>
+          <h3 id="modal-user-name" class="text-lg font-bold text-slate-900">User Details</h3>
+          <p id="modal-user-email" class="text-xs text-slate-500"></p>
+          <p id="modal-user-id" class="text-[11px] font-mono text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="document.getElementById('user-details-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <div>
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Coin Balance</div>
+          <div id="modal-user-balance" class="text-lg font-black text-purple-700">0</div>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Reserved Balance</div>
+          <div id="modal-user-reserved" class="text-lg font-black text-amber-600">0</div>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Lifetime Earned</div>
+          <div id="modal-user-earned" class="text-sm font-bold text-slate-700">0</div>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Lifetime Withdrawn</div>
+          <div id="modal-user-withdrawn" class="text-sm font-bold text-slate-700">0</div>
+        </div>
+        <div class="col-span-2">
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Status</div>
+          <div id="modal-user-status" class="mt-0.5"></div>
+        </div>
+      </div>
+      <div class="mb-4">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Recent Transactions</h4>
+        <div id="modal-user-tx-list" class="max-h-48 overflow-y-auto border border-slate-100 rounded-lg p-2"></div>
+      </div>
+      <div class="flex flex-wrap gap-2 justify-end">
+        <button id="btn-modal-push-user" onclick="openDirectPushFromModal()" class="px-3 py-1.5 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-lg">
+          🔔 Send Mobile Push
+        </button>
+        <button id="btn-modal-manual-adjust" onclick="openManualAdjustmentModal()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-lg">
+          ⚖️ Adjust Wallet
+        </button>
+        <button onclick="document.getElementById('user-details-modal').classList.add('hidden')" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs rounded-lg">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Wallet Adjustment Modal -->
+  <div id="manual-adjust-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+      <h3 class="text-lg font-bold text-slate-900 mb-1">Manual Wallet Adjustment</h3>
+      <p class="text-xs text-slate-500 mb-4">User ID: <span id="adj-user-id-display" class="font-mono text-purple-700"></span></p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Type</label>
+          <select id="adj-type-select" class="admin-input w-full">
+            <option value="CREDIT">CREDIT (+ Add Coins)</option>
+            <option value="DEBIT">DEBIT (- Deduct Coins)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Coin Amount</label>
+          <input type="number" id="adj-amount-input" min="1" placeholder="e.g. 500" class="admin-input w-full">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Audit Reason</label>
+          <textarea id="adj-reason-input" rows="2" placeholder="e.g. Bonus reward / discrepancy correction" class="admin-input w-full"></textarea>
+        </div>
+        <div class="flex gap-2 justify-end pt-2">
+          <button onclick="document.getElementById('manual-adjust-modal').classList.add('hidden')" class="px-3 py-1.5 bg-slate-200 text-slate-700 font-bold text-xs rounded-lg">Cancel</button>
+          <button onclick="submitManualAdjustment()" class="px-4 py-1.5 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-lg">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Ad Placement Modal -->
+  <div id="ad-placement-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 id="ad-modal-title" class="text-lg font-bold text-slate-900">Configure Ad Placement</h3>
+        <button onclick="document.getElementById('ad-placement-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+      <input type="hidden" id="ap-id">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Placement Key</label>
+          <input type="text" id="ap-key" class="admin-input w-full font-mono text-xs" placeholder="e.g. QUIZ_INTERSTITIAL">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Display Title</label>
+          <input type="text" id="ap-title" class="admin-input w-full" placeholder="e.g. Quiz Break Ad">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Where (Screen)</label>
+          <select id="ap-screen" class="admin-input w-full">
+            <option value="HomeScreen">HomeScreen</option>
+            <option value="TasksScreen">TasksScreen</option>
+            <option value="RewardedPlayTaskScreen">RewardedPlayTaskScreen</option>
+            <option value="ScratchCardsScreen">ScratchCardsScreen</option>
+            <option value="CaptchaTasksScreen">CaptchaTasksScreen</option>
+            <option value="LootBoxScreen">LootBoxScreen</option>
+            <option value="QuizGameplayScreen">QuizGameplayScreen</option>
+            <option value="LeaderboardScreen">LeaderboardScreen</option>
+            <option value="WalletScreen">WalletScreen</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">When (Trigger)</label>
+          <select id="ap-trigger" class="admin-input w-full">
+            <option value="ON_BUTTON_TAP">On Watch / Tap Button</option>
+            <option value="BEFORE_REWARD_CLAIM">Before Reward Collect</option>
+            <option value="AFTER_N_ACTIONS">After Every N Actions / Questions</option>
+            <option value="BETWEEN_QUESTIONS">Between Quiz Questions</option>
+            <option value="AFTER_QUIZ_END">After Quiz Completed</option>
+            <option value="ON_SCREEN_ENTER">On Screen Open</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Ad Format</label>
+          <select id="ap-format" class="admin-input w-full">
+            <option value="REWARDED">Rewarded Video</option>
+            <option value="INTERSTITIAL">Interstitial</option>
+            <option value="BANNER">Banner</option>
+            <option value="REWARDED_INTERSTITIAL">Rewarded Interstitial</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Cooldown Time (seconds)</label>
+          <input type="number" id="ap-cooldown" min="0" value="15" class="admin-input w-full">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Between Every N Actions</label>
+          <input type="number" id="ap-frequency" min="1" value="1" class="admin-input w-full">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Ads Required Per Reward</label>
+          <input type="number" id="ap-ads-required" min="1" value="1" class="admin-input w-full">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Daily Cap (0 = Unlimited)</label>
+          <input type="number" id="ap-daily-cap" min="0" value="15" class="admin-input w-full">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Delay Before Show (sec)</label>
+          <input type="number" id="ap-delay" min="0" value="0" class="admin-input w-full">
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Custom AdMob Unit ID (Optional override)</label>
+        <input type="text" id="ap-unit-id" class="admin-input w-full font-mono text-xs" placeholder="Leave empty to use global default">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Notes</label>
+        <input type="text" id="ap-notes" class="admin-input w-full" placeholder="Internal description">
+      </div>
+      <div class="flex flex-wrap gap-4 pt-1">
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+          <input type="checkbox" id="ap-enabled" checked class="w-4 h-4 accent-purple-700"> Enabled
+        </label>
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+          <input type="checkbox" id="ap-skip-vip" class="w-4 h-4 accent-purple-700"> Skip for VIP Premium
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="document.getElementById('ad-placement-modal').classList.add('hidden')" class="px-3 py-2 bg-slate-200 text-slate-700 font-bold text-xs rounded-lg">Cancel</button>
+        <button onclick="submitAdPlacement()" class="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-lg">Save Placement</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Reward Config Modal -->
+  <div id="reward-edit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 id="rw-modal-title" class="text-lg font-bold text-slate-900">Edit Reward Configuration</h3>
+        <button onclick="document.getElementById('reward-edit-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+      <input type="hidden" id="rw-activity-type">
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Reward Amount (Coins)</label>
+          <input type="number" id="rw-amount" min="0" class="admin-input w-full">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Daily Limit (Per User / IST Day)</label>
+          <input type="number" id="rw-limit" min="0" class="admin-input w-full">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Cooldown (Seconds)</label>
+          <input type="number" id="rw-cooldown" min="0" class="admin-input w-full">
+        </div>
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer pt-1">
+          <input type="checkbox" id="rw-active" class="w-4 h-4 accent-purple-700"> Activity Enabled
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="document.getElementById('reward-edit-modal').classList.add('hidden')" class="px-3 py-2 bg-slate-200 text-slate-700 font-bold text-xs rounded-lg">Cancel</button>
+        <button onclick="submitRewardEdit()" class="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-lg">Save Reward</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Question Modal -->
+  <div id="question-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 id="q-modal-title" class="text-lg font-bold text-slate-900">Add / Edit Quiz Question</h3>
+        <button onclick="document.getElementById('question-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+      <input type="hidden" id="q-id-input">
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Question Text</label>
+        <textarea id="q-text-input" rows="2" placeholder="Enter question..." class="admin-input w-full"></textarea>
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+          <select id="q-category-select" class="admin-input w-full"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Difficulty</label>
+          <select id="q-difficulty-select" class="admin-input w-full">
+            <option value="EASY">EASY</option>
+            <option value="MEDIUM" selected>MEDIUM</option>
+            <option value="HARD">HARD</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Points</label>
+          <input type="number" id="q-points-input" value="10" min="1" class="admin-input w-full">
+        </div>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-slate-600">Answer Options</label>
+        <div class="flex items-center gap-2"><span class="w-5 font-bold text-xs text-slate-500">A</span><input type="text" id="q-opt-a" class="admin-input flex-1" placeholder="Option A"></div>
+        <div class="flex items-center gap-2"><span class="w-5 font-bold text-xs text-slate-500">B</span><input type="text" id="q-opt-b" class="admin-input flex-1" placeholder="Option B"></div>
+        <div class="flex items-center gap-2"><span class="w-5 font-bold text-xs text-slate-500">C</span><input type="text" id="q-opt-c" class="admin-input flex-1" placeholder="Option C"></div>
+        <div class="flex items-center gap-2"><span class="w-5 font-bold text-xs text-slate-500">D</span><input type="text" id="q-opt-d" class="admin-input flex-1" placeholder="Option D"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 items-center">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Correct Answer</label>
+          <select id="q-correct-key-select" class="admin-input w-full font-bold text-emerald-700">
+            <option value="A">Option A</option>
+            <option value="B">Option B</option>
+            <option value="C">Option C</option>
+            <option value="D">Option D</option>
+          </select>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer pt-4">
+          <input type="checkbox" id="q-active-checkbox" checked class="w-4 h-4 accent-purple-700"> Question Active
+        </label>
+      </div>
+      <div class="flex gap-2 justify-end pt-2">
+        <button onclick="document.getElementById('question-modal').classList.add('hidden')" class="px-3 py-2 bg-slate-200 text-slate-700 font-bold text-xs rounded-lg">Cancel</button>
+        <button onclick="submitQuestionForm()" class="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-lg">Save Question</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Automation Rule Modal -->
+  <div id="automation-edit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 id="auto-modal-title" class="text-lg font-bold text-slate-900">Edit Automation Rule</h3>
+        <button onclick="document.getElementById('automation-edit-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+      <input type="hidden" id="auto-rule-key">
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Notification Title</label>
+          <input type="text" id="auto-msg-title" class="admin-input w-full">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Notification Body</label>
+          <textarea id="auto-msg-body" rows="3" class="admin-input w-full"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Deep Link</label>
+          <input type="text" id="auto-deep-link" class="admin-input w-full font-mono text-xs">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Schedule Time</label>
+            <input type="text" id="auto-schedule" class="admin-input w-full">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Cooldown (Hours)</label>
+            <input type="number" id="auto-cooldown" min="0" class="admin-input w-full">
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer pt-1">
+          <input type="checkbox" id="auto-enabled" class="w-4 h-4 accent-purple-700"> Automation Enabled
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="document.getElementById('automation-edit-modal').classList.add('hidden')" class="px-3 py-2 bg-slate-200 text-slate-700 font-bold text-xs rounded-lg">Cancel</button>
+        <button onclick="submitAutomationEdit()" class="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-lg">Save Rule</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Release Payout & UTR Confirmation Modal -->
+  <div id="release-payout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-slate-900">💸 Release Payout & Confirm UTR</h3>
+        <button onclick="document.getElementById('release-payout-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">✕</button>
+      </div>
+      <input type="hidden" id="payout-req-id">
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs">
+        <div class="flex justify-between">
+          <span class="text-slate-500">Recipient:</span>
+          <span id="payout-modal-user" class="font-bold text-slate-800">—</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Transfer Amount:</span>
+          <span id="payout-modal-amount" class="font-extrabold text-emerald-700 text-sm">₹0.00</span>
+        </div>
+        <div class="flex justify-between items-center gap-2">
+          <span class="text-slate-500">Destination:</span>
+          <div class="flex items-center gap-1.5">
+            <span id="payout-modal-dest" class="font-mono font-bold text-slate-800 break-all">—</span>
+            <button type="button" onclick="copyPayoutDestination()" class="px-2 py-0.5 bg-purple-100 text-purple-700 rounded font-bold hover:bg-purple-200">Copy</button>
+          </div>
+        </div>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Bank / UPI UTR Reference Number *</label>
+          <input type="text" id="payout-utr-input" class="admin-input w-full font-mono text-xs" placeholder="e.g. UTR412345678901 or UPI-REF-1234">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Admin Notes (Optional)</label>
+          <input type="text" id="payout-notes-input" class="admin-input w-full" placeholder="e.g. Paid via UPI">
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-500">
+        Confirming updates <b>withdrawal_requests</b> (PAID), <b>wallets</b>, <b>transactions</b>, and sends a push notification to the user.
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="document.getElementById('release-payout-modal').classList.add('hidden')" class="px-3 py-2 bg-slate-200 text-slate-700 font-bold text-xs rounded-lg">Cancel</button>
+        <button onclick="submitReleasePayout()" id="btn-confirm-release-payout" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg">✓ Confirm & Release Payout</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js?v=20261211"></script>
+  <script src="js/api.js?v=20261211"></script>
+  <script src="js/app.js?v=20261211"></script>
+</body>
+</html>
