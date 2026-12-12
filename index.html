@@ -666,7 +666,7 @@ table tbody tr:hover {
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <h2 class="text-2xl font-bold text-slate-900">Mobile Push & Automated Notifications</h2>
-              <p class="text-sm text-slate-500">Send manual OneSignal notifications directly to mobile devices or manage automated event/schedule rules</p>
+              <p class="text-sm text-slate-500">Send manual Firebase Cloud Messaging (FCM) push notifications directly to mobile devices or manage automated event/schedule rules</p>
             </div>
             <button onclick="loadAnnouncementsData()" class="px-3.5 py-2 bg-purple-50 text-purple-700 text-xs font-bold rounded-lg hover:bg-purple-100 border border-purple-200">
               ↻ Refresh Stats & Logs
@@ -681,7 +681,7 @@ table tbody tr:hover {
                 <span class="p-2 bg-emerald-50 text-emerald-600 rounded-lg text-sm">📱</span>
               </div>
               <div id="stat-active-subs" class="text-2xl font-black text-slate-900 mt-2">0</div>
-              <div class="text-[11px] text-slate-400 mt-1">OneSignal push subscribers</div>
+              <div class="text-[11px] text-slate-400 mt-1">Active FCM mobile devices</div>
             </div>
             <div class="stat-card">
               <div class="flex items-center justify-between">
@@ -697,7 +697,7 @@ table tbody tr:hover {
                 <span class="p-2 bg-purple-50 text-purple-600 rounded-lg text-sm">✓</span>
               </div>
               <div id="stat-provider-accepted" class="text-2xl font-black text-emerald-600 mt-2">0</div>
-              <div class="text-[11px] text-slate-400 mt-1">Accepted by OneSignal API</div>
+              <div class="text-[11px] text-slate-400 mt-1">Delivered via Firebase FCM HTTP v1</div>
             </div>
             <div class="stat-card">
               <div class="flex items-center justify-between">
@@ -753,18 +753,19 @@ table tbody tr:hover {
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Target Audience</label>
                   <select id="compose-audience" class="admin-input w-full">
-                    <option value="ALL">🌐 All Active Mobile Users</option>
+                    <option value="ALL">🌐 All Active Registered Users</option>
                     <option value="ACTIVE_USERS">⚡ Active Players (7 Days)</option>
                     <option value="PREMIUM_USERS">👑 VIP Premium Users</option>
                     <option value="FREE_USERS">🎯 Free Tier Users</option>
                     <option value="UNQUALIFIED_REFERRALS">🤝 Pending Referrals (Cheer-Up)</option>
-                    <option value="SPECIFIC_USER">👤 Specific User (Email or ID)</option>
+                    <option value="SPECIFIC_USER">👤 Single User (Email or ID)</option>
+                    <option value="MULTI_USERS">👥 Selected Multiple Users</option>
                   </select>
                 </div>
               </div>
 
               <div id="compose-specific-user-wrap" class="hidden">
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Target User Email or Profile UUID</label>
+                <label id="compose-target-user-label" class="block text-xs font-semibold text-slate-600 mb-1">Target User Email or Profile UUID</label>
                 <input id="compose-target-user" type="text" placeholder="player@gmail.com or profile UUID" class="admin-input w-full" />
               </div>
 
@@ -792,6 +793,11 @@ table tbody tr:hover {
               </div>
 
               <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Optional Image URL (Big Picture Push Banner)</label>
+                <input id="compose-image-url" type="url" placeholder="https://example.com/banner.png (optional)" class="admin-input w-full text-xs" />
+              </div>
+
+              <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Push Title</label>
                 <input id="compose-title" type="text" maxlength="120" placeholder="e.g. Daily Mystery Loot Box is Unlocked! 🎁" class="admin-input w-full" />
               </div>
@@ -802,7 +808,7 @@ table tbody tr:hover {
               </div>
 
               <div class="flex items-center justify-between pt-2">
-                <div class="text-[11px] text-slate-400">Sent via OneSignal REST API + saved to user's Notification Inbox</div>
+                <div class="text-[11px] text-slate-400">Sent via free Firebase FCM HTTP v1 API + saved to user's Notification Inbox</div>
                 <button id="btn-send-announcement" class="px-5 py-2.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white rounded-xl text-sm font-bold shadow-md flex items-center gap-2">
                   <span>🚀</span> Send Push to Mobile
                 </button>
@@ -857,8 +863,8 @@ table tbody tr:hover {
                     <th>Title & Body</th>
                     <th>Category</th>
                     <th>Audience</th>
-                    <th>Recipients</th>
-                    <th>OneSignal Status</th>
+                    <th>Recipients (Sent / Failed)</th>
+                    <th>FCM Status</th>
                     <th>Timestamp</th>
                   </tr>
                 </thead>
@@ -877,7 +883,7 @@ table tbody tr:hover {
                     <th>User</th>
                     <th>Category</th>
                     <th>Provider Status</th>
-                    <th>OneSignal ID</th>
+                    <th>FCM Message ID</th>
                     <th>Details / Error</th>
                     <th>Attempted At</th>
                   </tr>
@@ -1737,7 +1743,7 @@ const AdminApi = {
   },
 
   async dispatchPushEdge(payload) {
-    const edgeUrl = `${CONFIG.SUPABASE_URL}/functions/v1/send-quizguru-notification`;
+    const edgeUrl = `${CONFIG.SUPABASE_URL}/functions/v1/send-fcm-notification`;
     const headers = this.buildHeaders(false);
     const response = await fetch(edgeUrl, {
       method: 'POST',
@@ -1973,8 +1979,8 @@ const AdminApi = {
     return this.callRpc('admin_get_leaderboard_overview', { p_period_type: period, p_limit: limit });
   },
 
-  // 10. Notifications (Manual + Automatic)
-  async sendAnnouncement(title, body, category = 'ANNOUNCEMENT', targetAudience = 'ALL', deepLink = 'quizguru://announcements', metadata = {}, targetUserEmail = null, scheduledFor = null) {
+  // 10. Notifications (Manual + Automatic via Firebase Cloud Messaging HTTP v1)
+  async sendAnnouncement(title, body, category = 'ANNOUNCEMENT', targetAudience = 'ALL', deepLink = 'quizguru://announcements', metadata = {}, targetUserEmail = null, scheduledFor = null, imageUrl = null) {
     const rpcResult = await this.callRpc('admin_send_announcement', {
       p_title: title.trim(),
       p_body: body.trim(),
@@ -1983,7 +1989,8 @@ const AdminApi = {
       p_deep_link: deepLink.trim(),
       p_metadata: metadata,
       p_target_user_email: targetUserEmail ? targetUserEmail.trim() : null,
-      p_scheduled_for: scheduledFor || null
+      p_scheduled_for: scheduledFor || null,
+      p_image_url: imageUrl ? imageUrl.trim() : null
     });
 
     try {
@@ -1996,22 +2003,27 @@ const AdminApi = {
         title: title.trim(),
         body: body.trim(),
         deep_link: deepLink.trim(),
+        image_url: imageUrl ? imageUrl.trim() : null,
         event_id: `ann_${rpcResult.announcement_id}`,
-        send_after: scheduledFor || null,
         data: metadata
       });
       return {
         ...rpcResult,
-        edge_dispatched: ok && Boolean(edgeJson.provider_accepted),
-        onesignal_notification_id: edgeJson.onesignal_notification_id || null,
+        edge_dispatched: ok && Boolean(edgeJson.provider_accepted || edgeJson.sent_count > 0),
+        fcm_message_id: edgeJson.fcm_message_id || null,
+        fcm_sent_count: edgeJson.sent_count ?? 0,
+        fcm_failed_count: edgeJson.failed_count ?? 0,
+        invalid_tokens_cleaned: edgeJson.invalid_tokens_cleaned ?? 0,
         eligible_count: edgeJson.eligible_count ?? rpcResult.target_count,
         provider_error: edgeJson.error || null
       };
     } catch (edgeErr) {
-      console.warn('Edge Function dispatch warning:', edgeErr);
+      console.warn('FCM Edge Function dispatch warning:', edgeErr);
       return {
         ...rpcResult,
         edge_dispatched: false,
+        fcm_sent_count: 0,
+        fcm_failed_count: 0,
         provider_error: edgeErr.message
       };
     }
@@ -2052,14 +2064,18 @@ const AdminApi = {
       });
       return {
         ...prep,
-        edge_dispatched: ok && Boolean(edgeJson.provider_accepted),
-        onesignal_notification_id: edgeJson.onesignal_notification_id || null,
+        edge_dispatched: ok && Boolean(edgeJson.provider_accepted || edgeJson.sent_count > 0),
+        fcm_message_id: edgeJson.fcm_message_id || null,
         eligible_count: edgeJson.eligible_count ?? ids.length,
         provider_error: edgeJson.error || null
       };
     } catch (err) {
       return { ...prep, edge_dispatched: false, provider_error: err.message };
     }
+  },
+
+  async getFcmOverview() {
+    return this.callRpc('admin_get_fcm_overview');
   },
 
   async getAnnouncements(limit = 30, offset = 0) {
@@ -3225,8 +3241,21 @@ function setupAnnouncementListeners() {
 
   const selectAudience = document.getElementById('compose-audience');
   const specificWrap = document.getElementById('compose-specific-user-wrap');
+  const specificLabel = document.getElementById('compose-target-user-label');
+  const specificInput = document.getElementById('compose-target-user');
   selectAudience?.addEventListener('change', () => {
-    specificWrap?.classList.toggle('hidden', selectAudience.value !== 'SPECIFIC_USER');
+    const val = selectAudience.value;
+    const needsInput = val === 'SPECIFIC_USER' || val === 'MULTI_USERS';
+    specificWrap?.classList.toggle('hidden', !needsInput);
+    if (specificLabel && specificInput) {
+      if (val === 'MULTI_USERS') {
+        specificLabel.textContent = 'Selected User Emails or Profile UUIDs (comma-separated)';
+        specificInput.placeholder = 'user1@gmail.com, user2@gmail.com, ...';
+      } else {
+        specificLabel.textContent = 'Target User Email or Profile UUID';
+        specificInput.placeholder = 'player@gmail.com or profile UUID';
+      }
+    }
   });
 
   document.getElementById('btn-send-announcement')?.addEventListener('click', handleSendAnnouncement);
@@ -3238,8 +3267,12 @@ function setupAnnouncementListeners() {
 
 async function loadAnnouncementsData() {
   try {
-    const stats = await AdminApi.getNotificationStats();
-    document.getElementById('stat-active-subs').textContent = Number(stats.active_subscriptions || 0).toLocaleString();
+    const [stats, fcmStats] = await Promise.all([
+      AdminApi.getNotificationStats(),
+      AdminApi.getFcmOverview().catch(() => null)
+    ]);
+    const activeDevices = fcmStats ? Number(fcmStats.active_fcm_devices || 0) : Number(stats.active_subscriptions || 0);
+    document.getElementById('stat-active-subs').textContent = activeDevices.toLocaleString();
     document.getElementById('stat-total-dispatched').textContent = Number(stats.total_delivery_attempts || 0).toLocaleString();
     document.getElementById('stat-provider-accepted').textContent = Number(stats.provider_accepted || 0).toLocaleString();
     document.getElementById('stat-total-announcements').textContent = Number(stats.total_announcements || 0).toLocaleString();
@@ -3273,10 +3306,10 @@ async function loadAnnouncementsHistory() {
         </td>
         <td><span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded text-[10px] font-bold">${escapeHtml(a.category)}</span></td>
         <td><span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[10px] font-semibold">${escapeHtml(a.target_audience)}</span></td>
-        <td class="text-xs"><b>${a.sent_count || 0}</b> / ${a.target_count || 0}</td>
+        <td class="text-xs"><b>${a.sent_count || 0}</b> / ${a.target_count || 0} <span class="text-[10px] text-rose-500">(${a.failed_count || 0} fail)</span></td>
         <td>
           <span class="badge ${a.status === 'ACCEPTED' || a.status === 'SENT' ? 'badge-active' : a.status === 'FAILED' ? 'badge-rejected' : 'badge-pending'}">${escapeHtml(a.status)}</span>
-          ${a.onesignal_notification_id ? `<div class="text-[9px] text-slate-400 font-mono mt-0.5">${escapeHtml(a.onesignal_notification_id.substring(0, 12))}...</div>` : ''}
+          ${a.onesignal_notification_id ? `<div class="text-[9px] text-slate-400 font-mono mt-0.5">${escapeHtml(a.onesignal_notification_id.substring(0, 18))}...</div>` : ''}
         </td>
         <td class="text-xs text-slate-500">${new Date(a.sent_at || a.created_at).toLocaleString()}</td>
       </tr>
@@ -3307,8 +3340,8 @@ async function loadRecentDeliveryLogs() {
         </td>
         <td><span class="text-[10px] font-bold px-2 py-0.5 bg-purple-50 text-purple-700 rounded">${escapeHtml(l.category)}</span></td>
         <td><span class="badge ${l.provider_accepted ? 'badge-active' : l.status === 'FAILED' ? 'badge-rejected' : 'badge-pending'}">${escapeHtml(l.status)}</span></td>
-        <td class="font-mono text-[10px] text-slate-400">${l.onesignal_id ? escapeHtml(l.onesignal_id.substring(0, 14)) + '...' : '-'}</td>
-        <td class="text-[11px] text-slate-500 max-w-xs truncate">${escapeHtml(l.error_details || 'Accepted by OneSignal')}</td>
+        <td class="font-mono text-[10px] text-slate-400">${(l.fcm_message_id || l.onesignal_id) ? escapeHtml(String(l.fcm_message_id || l.onesignal_id).substring(0, 18)) + '...' : '-'}</td>
+        <td class="text-[11px] text-slate-500 max-w-xs truncate">${escapeHtml(l.error_details || 'Delivered via FCM HTTP v1')}</td>
         <td class="text-xs text-slate-500">${new Date(l.attempted_at).toLocaleString()}</td>
       </tr>
     `).join('');
@@ -3326,6 +3359,7 @@ async function handleSendAnnouncement() {
   const scheduleRaw = document.getElementById('compose-schedule')?.value || '';
   const scheduledFor = scheduleRaw ? new Date(scheduleRaw).toISOString() : null;
   const deepLink = document.getElementById('compose-deeplink').value;
+  const imageUrl = document.getElementById('compose-image-url')?.value.trim() || null;
   const btnSend = document.getElementById('btn-send-announcement');
 
   if (title.length < 3) {
@@ -3336,25 +3370,27 @@ async function handleSendAnnouncement() {
     showToast('Message body must be at least 5 characters', 'warning');
     return;
   }
-  if (audience === 'SPECIFIC_USER' && !targetUserEmail) {
-    showToast('Enter target user email or profile UUID', 'warning');
+  if ((audience === 'SPECIFIC_USER' || audience === 'MULTI_USERS') && !targetUserEmail) {
+    showToast('Enter target user email(s) or profile UUID(s)', 'warning');
     return;
   }
 
   btnSend.disabled = true;
-  btnSend.innerHTML = `<span>⏳</span> Sending to Mobile...`;
+  btnSend.innerHTML = `<span>⏳</span> Sending via FCM...`;
 
   try {
-    const result = await AdminApi.sendAnnouncement(title, body, category, audience, deepLink, {}, targetUserEmail, scheduledFor);
+    const result = await AdminApi.sendAnnouncement(title, body, category, audience, deepLink, {}, targetUserEmail, scheduledFor, imageUrl);
     if (result.edge_dispatched) {
-      showToast(`Push sent to OneSignal! Targets: ${result.eligible_count ?? result.target_count}, ID: ${result.onesignal_notification_id || 'OK'}`, 'success');
+      showToast(`FCM Push Sent! Delivered: ${result.fcm_sent_count || 1}, Failed: ${result.fcm_failed_count || 0}`, 'success');
     } else {
-      showToast(`Saved broadcast (${result.target_count} targets). Push note: ${result.provider_error || 'Check OneSignal device subscription'}`, 'warning');
+      const errText = String(result.provider_error || 'No active FCM device token registered for selected user(s) yet.');
+      showToast(`Saved to In-App Inbox (${result.target_count} users). FCM note: ${errText}`, 'warning');
     }
 
     document.getElementById('compose-title').value = '';
     document.getElementById('compose-body').value = '';
     document.getElementById('compose-schedule').value = '';
+    if (document.getElementById('compose-image-url')) document.getElementById('compose-image-url').value = '';
     loadAnnouncementsData();
   } catch (err) {
     showToast(`Failed to send push: ${err.message}`, 'error');
@@ -3452,7 +3488,7 @@ async function triggerAutomation(ruleKey) {
   try {
     const res = await AdminApi.triggerAutomationNow(ruleKey);
     if (res.edge_dispatched) {
-      showToast(`Automation sent! Reached ${res.eligible_count} mobile users via OneSignal.`, 'success');
+      showToast(`Automation sent! Reached ${res.eligible_count} mobile users via FCM.`, 'success');
     } else {
       showToast(res.provider_error || `Prepared ${res.target_count} targets`, 'warning');
     }
