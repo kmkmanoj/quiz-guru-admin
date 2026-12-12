@@ -5,30 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QuizGuru — Administration Console</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261211c">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261212b">
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            purple: {
-              50: '#F5F3FF',
-              100: '#EDE9FE',
-              600: '#7C3AED',
-              700: '#6D28D9',
-              800: '#5B21B6',
-              900: '#4C1D95'
-            },
-            indigo: {
-              50: '#EEF2FF',
-              500: '#6366F1',
-              600: '#4F46E5',
-              700: '#4338CA'
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              purple: {
+                50: '#F5F3FF',
+                100: '#EDE9FE',
+                600: '#7C3AED',
+                700: '#6D28D9',
+                800: '#5B21B6',
+                900: '#4C1D95'
+              },
+              indigo: {
+                50: '#EEF2FF',
+                500: '#6366F1',
+                600: '#4F46E5',
+                700: '#4338CA'
+              }
             }
           }
         }
-      }
+      };
     }
   </script>
 </head>
@@ -52,7 +54,7 @@
         </div>
               </div>
 
-      <form id="login-form" class="space-y-4" onsubmit="if (typeof handleLoginSubmit === 'function') { handleLoginSubmit(event); } return false;">
+      <form id="login-form" class="space-y-4" onsubmit="if (typeof handleLoginSubmit === 'function') { return handleLoginSubmit(event); } var eb = document.getElementById('login-error-box'); if (eb) { eb.textContent = 'Admin scripts failed to load. Please hard-refresh (Ctrl+Shift+R) or serve via npx serve.'; eb.classList.remove('hidden'); eb.style.display = 'block'; } return false;">
         <div class="flex border-b border-slate-200">
           <button type="button" id="tab-login-email" class="flex-1 py-2 text-xs font-bold text-purple-700 border-b-2 border-purple-700">
             Email & Password
@@ -137,6 +139,12 @@
         </button>
         <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="leaderboard">
           <span>🏆</span> Leaderboard Monitor
+        </button>
+        <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="promos">
+          <span>🎟️</span> Promo Codes
+        </button>
+        <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="security">
+          <span>🔒</span> Anti-Fraud & Security
         </button>
         <button class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700" data-target="analytics">
           <span>📈</span> Reports & CSV Export
@@ -245,6 +253,7 @@
             <select id="user-status-filter" onchange="loadUsersData(0)" class="admin-input">
               <option value="ALL">All Statuses</option>
               <option value="ACTIVE">Active Users</option>
+              <option value="HIGH_RISK">High Risk (60+)</option>
               <option value="SUSPENDED">Suspended Users</option>
               <option value="ADMIN">Administrators</option>
             </select>
@@ -260,6 +269,7 @@
                   <th>Lifetime</th>
                   <th>Referrals</th>
                   <th>Tier</th>
+                  <th>Risk / Devices</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -333,10 +343,8 @@
           </div>
 
           <div class="bg-indigo-50 border border-indigo-200 text-indigo-900 rounded-xl px-4 py-3 text-xs flex flex-wrap items-center gap-2">
-            <span class="font-bold">Payout Workflow:</span>
-            <span>1) <b>Approve</b> moves request to <i>Approved — Queued for Payout</i>.</span>
-            <span>2) Transfer the Net INR to the user's UPI/Bank destination.</span>
-            <span>3) Click <b>Release Payout (Mark Paid)</b> and enter the Bank/UPI UTR reference to mark <i>PAID</i> and complete the user's timeline.</span>
+            <span class="font-bold">Instant Approval & Payout Workflow:</span>
+            <span>Clicking <b>Approve &amp; Send Payout</b> marks the request <b>PAID</b>, deducts reserved coins into withdrawn total, updates Wallet Transaction History, and alerts the user that <b>Payment Arrived in Account</b>. Use <b>Hold</b> only if fraud risk requires manual verification first.</span>
           </div>
 
           <div class="admin-card p-4 flex flex-col sm:flex-row gap-3">
@@ -344,9 +352,9 @@
             <select id="withdrawal-status-filter" onchange="loadWithdrawalsData()" class="admin-input">
               <option value="ALL" selected>All Requests</option>
               <option value="PENDING">Pending Review</option>
-              <option value="APPROVED">Approved (Ready to Pay)</option>
+              <option value="APPROVED">On Hold / Approved</option>
               <option value="PROCESSING">Processing</option>
-              <option value="PAID">Paid</option>
+              <option value="PAID">Paid / Arrived</option>
               <option value="REJECTED">Rejected</option>
               <option value="FAILED">Failed</option>
             </select>
@@ -362,6 +370,7 @@
                   <th>Net INR (Fee)</th>
                   <th>Method</th>
                   <th>Destination</th>
+                  <th>Risk</th>
                   <th>Status</th>
                   <th>Date</th>
                   <th>Actions</th>
@@ -885,6 +894,147 @@
           </div>
         </section>
 
+        <!-- ==================== SECTION: PROMO CODES ==================== -->
+        <section id="section-promos" class="content-section hidden space-y-6">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Promo & Bonus Codes</h2>
+              <p class="text-sm text-slate-500">Create limited-use reward codes users can redeem inside Wallet (enforced 1x per user &amp; device)</p>
+            </div>
+            <button onclick="loadPromosData()" class="px-3.5 py-2 bg-purple-50 text-purple-700 text-xs font-bold rounded-lg border border-purple-200">↻ Refresh</button>
+          </div>
+
+          <div class="admin-card p-6 space-y-4">
+            <h3 class="font-bold text-slate-900 text-sm">Create / Update Promo Code</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Code *</label>
+                <input type="text" id="promo-code-input" class="admin-input w-full uppercase font-mono" placeholder="BONUS50">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Title</label>
+                <input type="text" id="promo-title-input" class="admin-input w-full" placeholder="Weekend Bonus">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Coin Reward *</label>
+                <input type="number" id="promo-reward-input" class="admin-input w-full" value="50" min="1">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Max Uses *</label>
+                <input type="number" id="promo-maxuses-input" class="admin-input w-full" value="100" min="1">
+              </div>
+              <div class="flex items-end gap-2">
+                <label class="flex items-center gap-1.5 text-xs font-bold text-slate-700 pb-2.5">
+                  <input type="checkbox" id="promo-active-input" checked class="w-4 h-4 accent-purple-700"> Active
+                </label>
+                <button onclick="submitPromoCode()" class="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold rounded-lg flex-1">💾 Save</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-card overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Title</th>
+                  <th>Reward</th>
+                  <th>Usage</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="promos-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== SECTION: ANTI-FRAUD & SECURITY ==================== -->
+        <section id="section-security" class="content-section hidden space-y-6">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-900">Anti-Fraud &amp; Device Security Shield</h2>
+              <p class="text-sm text-slate-500">Block multi-Gmail logins on single devices, root/emulator tampering, same-device referrals, and rapid bot abuse</p>
+            </div>
+            <button onclick="loadSecurityData()" class="px-3.5 py-2 bg-purple-50 text-purple-700 text-xs font-bold rounded-lg border border-purple-200">↻ Refresh Shield</button>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div class="stat-card"><div class="text-[11px] font-bold text-slate-400 uppercase">Registered Devices</div><div id="sec-stat-devices" class="text-2xl font-black text-slate-900 mt-1">0</div></div>
+            <div class="stat-card"><div class="text-[11px] font-bold text-slate-400 uppercase">Multi-Gmail Blocks (7d)</div><div id="sec-stat-multiblocks" class="text-2xl font-black text-amber-600 mt-1">0</div></div>
+            <div class="stat-card"><div class="text-[11px] font-bold text-slate-400 uppercase">Banned Devices</div><div id="sec-stat-banned" class="text-2xl font-black text-rose-600 mt-1">0</div></div>
+            <div class="stat-card"><div class="text-[11px] font-bold text-slate-400 uppercase">High Risk Users (60+)</div><div id="sec-stat-highrisk" class="text-2xl font-black text-purple-700 mt-1">0</div></div>
+            <div class="stat-card"><div class="text-[11px] font-bold text-slate-400 uppercase">Suspended Accounts</div><div id="sec-stat-suspended" class="text-2xl font-black text-rose-700 mt-1">0</div></div>
+          </div>
+
+          <div class="admin-card p-6 space-y-4">
+            <h3 class="font-bold text-slate-900">Security Policy &amp; Multi-Account Controls</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Max Accounts / Device</label>
+                <input type="number" id="sec-max-accounts" min="1" max="10" value="1" class="admin-input w-full">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Max Earning Actions / Min</label>
+                <input type="number" id="sec-max-velocity" min="1" value="15" class="admin-input w-full">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Flag Withdrawal Risk &ge;</label>
+                <input type="number" id="sec-flag-risk" min="0" max="100" value="60" class="admin-input w-full">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Auto-Suspend Risk &ge;</label>
+                <input type="number" id="sec-suspend-risk" min="20" max="100" value="90" class="admin-input w-full">
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-5 pt-1 text-xs font-bold text-slate-700">
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="sec-exempt-admins" class="w-4 h-4 accent-purple-700"> Exempt Admin Accounts</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="sec-block-root" class="w-4 h-4 accent-purple-700"> Block Rooted Devices</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="sec-block-emulator" class="w-4 h-4 accent-purple-700"> Block Emulators</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="sec-block-debugger" class="w-4 h-4 accent-purple-700"> Block Debuggers</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="sec-block-vpn" class="w-4 h-4 accent-purple-700"> Block VPN / Proxy</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="sec-block-same-ref" class="w-4 h-4 accent-purple-700"> Block Same-Device Referrals</label>
+            </div>
+            <div class="flex justify-end">
+              <button onclick="saveSecurityConfig()" class="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold rounded-lg">💾 Save Security Policy</button>
+            </div>
+          </div>
+
+          <div class="admin-card overflow-x-auto">
+            <div class="p-4 border-b border-slate-100 font-bold text-sm text-slate-800">Device Bindings &amp; Multi-Account Monitor</div>
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr>
+                  <th>Device Fingerprint</th>
+                  <th>Model / OS</th>
+                  <th>Accounts Bound</th>
+                  <th>Integrity Flags</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="sec-devices-table-body"></tbody>
+            </table>
+          </div>
+
+          <div class="admin-card overflow-x-auto">
+            <div class="p-4 border-b border-slate-100 font-bold text-sm text-slate-800">Fraud &amp; Security Events Feed</div>
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Severity</th>
+                  <th>User / Email</th>
+                  <th>Risk+</th>
+                  <th>Details</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="sec-events-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
         <!-- ==================== SECTION 12: AUDIT LOGS ==================== -->
         <section id="section-settings" class="content-section hidden space-y-6">
           <div class="flex justify-between items-center">
@@ -1268,8 +1418,8 @@
     </div>
   </div>
 
-  <script src="js/config.js?v=20261211c"></script>
-  <script src="js/api.js?v=20261211c"></script>
-  <script src="js/app.js?v=20261211c"></script>
+  <script src="js/config.js?v=20261212b"></script>
+  <script src="js/api.js?v=20261212b"></script>
+  <script src="js/app.js?v=20261212b"></script>
 </body>
 </html>
