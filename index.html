@@ -6,7 +6,160 @@
   <title>QuizGuru — Administration Console</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261212b">
+  <style>
+/* Core layout fallbacks if Tailwind CDN is slow or offline */
+*, *::before, *::after { box-sizing: border-box; }
+.hidden { display: none !important; }
+.flex { display: flex; }
+.inline-flex { display: inline-flex; }
+.grid { display: grid; }
+.items-center { align-items: center; }
+.justify-center { justify-content: center; }
+.justify-between { justify-content: space-between; }
+.w-full { width: 100%; }
+.min-h-screen { min-height: 100vh; }
+.max-w-md { max-width: 28rem; }
+.p-4 { padding: 1rem; }
+.p-8 { padding: 2rem; }
+.space-y-4 > * + * { margin-top: 1rem; }
+.space-y-6 > * + * { margin-top: 1.5rem; }
+.rounded-2xl { border-radius: 1rem; }
+.rounded-xl { border-radius: 0.75rem; }
+.bg-white { background-color: #ffffff; }
+.bg-slate-50 { background-color: #f8fafc; }
+.text-white { color: #ffffff; }
+.text-center { text-align: center; }
+.font-bold { font-weight: 700; }
+.cursor-pointer { cursor: pointer; }
+:root {
+  --primary: #6D28D9;
+  --primary-hover: #5B21B6;
+  --primary-light: #F3E8FF;
+  --secondary: #4F46E5;
+  --bg-main: #F8FAFC;
+  --card-bg: #FFFFFF;
+  --text-primary: #0F172A;
+  --text-secondary: #64748B;
+  --border-color: #E2E8F0;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  margin: 0;
+  padding: 0;
+}
+
+/* Guarantee display:none beats display:flex/grid on toggled views and modals */
+.hidden {
+  display: none !important;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* Sidebar Nav */
+.nav-item {
+  transition: all 0.18s ease-in-out;
+  text-align: left;
+}
+.nav-item:hover {
+  background-color: #F5F3FF;
+  color: #6D28D9;
+}
+.nav-item.active {
+  background: linear-gradient(90deg, #EDE9FE 0%, #F5F3FF 100%);
+  color: #5B21B6;
+  font-weight: 700;
+  border-right: 3px solid #6D28D9;
+}
+
+/* Cards & Inputs */
+.admin-card, .stat-card {
+  background-color: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.stat-card { padding: 1.25rem; }
+
+.admin-input {
+  background-color: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 0.6rem;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.875rem;
+  color: #0F172A;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.admin-input:focus {
+  outline: none;
+  border-color: #6D28D9;
+  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.14);
+}
+
+/* Toggle Switch */
+.toggle-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 44px;
+  height: 24px;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+/* Status Badges */
+.badge {
+  padding: 0.22rem 0.62rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+.badge-pending { background-color: #FEF3C7; color: #B45309; }
+.badge-approved { background-color: #DBEAFE; color: #1E40AF; }
+.badge-paid, .badge-active, .badge-completed { background-color: #D1FAE5; color: #065F46; }
+.badge-rejected, .badge-failed, .badge-suspended { background-color: #FEE2E2; color: #991B1B; }
+.badge-neutral { background-color: #F1F5F9; color: #475569; }
+
+/* Modal Backdrop */
+.modal-backdrop {
+  background-color: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+/* Tables */
+table thead th {
+  background-color: #F8FAFC;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748B;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+table tbody td {
+  padding: 0.85rem 1rem;
+  font-size: 0.85rem;
+  border-bottom: 1px solid #F1F5F9;
+  vertical-align: middle;
+}
+table tbody tr:hover {
+  background-color: #FAFAFF;
+}
+
+  </style>
   <script>
     if (typeof tailwind !== 'undefined') {
       tailwind.config = {
@@ -1418,8 +1571,2441 @@
     </div>
   </div>
 
-  <script src="js/config.js?v=20261212b"></script>
-  <script src="js/api.js?v=20261212b"></script>
-  <script src="js/app.js?v=20261212b"></script>
+  <script>
+// === config.js ===
+// QuizGuru Admin Panel Configuration — Direct Supabase Connection
+const _memStore = {};
+
+function _storageGet(key) {
+  try {
+    return window.sessionStorage.getItem(key) || window.localStorage.getItem(key) || _memStore[key] || '';
+  } catch {
+    return _memStore[key] || '';
+  }
+}
+
+function _storageSet(key, val) {
+  _memStore[key] = val;
+  try { window.sessionStorage.setItem(key, val); } catch {}
+  try { window.localStorage.setItem(key, val); } catch {}
+}
+
+function _storageRemove(key) {
+  delete _memStore[key];
+  try { window.sessionStorage.removeItem(key); } catch {}
+  try { window.localStorage.removeItem(key); } catch {}
+}
+
+const CONFIG = {
+  SUPABASE_URL: 'https://ntuegpzrhrghuxoidxco.supabase.co',
+  SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im50dWVncHpyaHJnaHV4b2lkeGNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTMxNjksImV4cCI6MjExMTM2OTE2OX0.0SaQkazqF54TmwGR4lLOkLXeFP0akyiMIv5M5HWJxNQ',
+  DEFAULT_COINS_PER_INR: 200,
+  coinsPerInr: 200,
+
+  getAuthToken() {
+    return _storageGet('QG_ADMIN_JWT');
+  },
+
+  setAuthToken(token) {
+    if (token) {
+      _storageSet('QG_ADMIN_JWT', token.trim());
+    } else {
+      _storageRemove('QG_ADMIN_JWT');
+    }
+  },
+
+  clearSession() {
+    _storageRemove('QG_ADMIN_JWT');
+    _storageRemove('QG_ADMIN_USER');
+  },
+
+  getAdminUser() {
+    try {
+      const data = _storageGet('QG_ADMIN_USER');
+      return data ? JSON.parse(data) : null;
+    } catch {
+      return null;
+    }
+  },
+
+  setAdminUser(user) {
+    _storageSet('QG_ADMIN_USER', JSON.stringify(user));
+  }
+};
+
+function escapeHtml(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatCoinsAsInr(coins) {
+  const rate = CONFIG.coinsPerInr || CONFIG.DEFAULT_COINS_PER_INR;
+  const val = Number(coins || 0) / rate;
+  return `₹${val.toFixed(2)}`;
+}
+
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+
+  const toast = document.createElement('div');
+  const bgColors = {
+    success: 'bg-emerald-600 border-emerald-500',
+    error: 'bg-rose-600 border-rose-500',
+    warning: 'bg-amber-600 border-amber-500',
+    info: 'bg-indigo-600 border-indigo-500'
+  };
+  const icons = {
+    success: '✓',
+    error: '✕',
+    warning: '⚠',
+    info: 'ℹ'
+  };
+
+  toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl text-white shadow-xl border text-sm font-medium transition-all transform duration-300 translate-y-2 opacity-0 ${bgColors[type] || bgColors.info}`;
+  toast.innerHTML = `<span class="font-bold text-base">${icons[type] || 'ℹ'}</span> <span class="leading-snug">${escapeHtml(message)}</span>`;
+  container.appendChild(toast);
+
+  requestAnimationFrame(() => {
+    toast.classList.remove('translate-y-2', 'opacity-0');
+  });
+
+  setTimeout(() => {
+    toast.classList.add('opacity-0', 'translate-y-2');
+    setTimeout(() => toast.remove(), 300);
+  }, 4200);
+}
+
+
+// === api.js ===
+// QuizGuru Admin API Client (Supabase RPCs + Edge Functions)
+const AdminApi = {
+  buildHeaders(isPublicAuthRpc = false) {
+    const token = CONFIG.getAuthToken();
+    const headers = {
+      'Content-Type': 'application/json',
+      'apikey': CONFIG.SUPABASE_ANON_KEY,
+      'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`
+    };
+
+    if (token && !isPublicAuthRpc) {
+      if (token.includes('.')) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      headers['x-admin-token'] = token;
+    }
+    return headers;
+  },
+
+  async callRpc(functionName, params = {}) {
+    const url = `${CONFIG.SUPABASE_URL}/rest/v1/rpc/${functionName}`;
+    const headers = this.buildHeaders(functionName === 'admin_login');
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(params)
+      });
+
+      const responseText = await response.text();
+      let data;
+      try {
+        data = responseText ? JSON.parse(responseText) : {};
+      } catch {
+        data = { raw: responseText };
+      }
+
+      if (!response.ok) {
+        const errorMsg = data.message || data.error || data.msg || `HTTP ${response.status}: ${response.statusText}`;
+        if (response.status === 401 || /administrator session required/i.test(errorMsg)) {
+          CONFIG.clearSession();
+        }
+        throw new Error(errorMsg);
+      }
+
+      return data;
+    } catch (err) {
+      console.error(`RPC ${functionName} failed:`, err);
+      throw err;
+    }
+  },
+
+  async dispatchPushEdge(payload) {
+    const edgeUrl = `${CONFIG.SUPABASE_URL}/functions/v1/send-quizguru-notification`;
+    const headers = this.buildHeaders(false);
+    const response = await fetch(edgeUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload)
+    });
+    const json = await response.json().catch(() => ({}));
+    return { ok: response.ok, status: response.status, data: json };
+  },
+
+  // 1. Auth
+  async signInWithEmailPassword(email, password) {
+    return this.callRpc('admin_login', {
+      p_email: email.trim(),
+      p_password: password
+    });
+  },
+
+  async checkAdminStatus() {
+    return this.callRpc('admin_check_status');
+  },
+
+  // 2. Dashboard
+  async getDashboardOverview(days = 30) {
+    return this.callRpc('admin_get_dashboard_overview', { p_days: days });
+  },
+
+  // 3. Users
+  async listUsers(search = '', status = 'ALL', limit = 25, offset = 0) {
+    return this.callRpc('admin_list_users', {
+      p_search: search.trim() || null,
+      p_status: status,
+      p_limit: limit,
+      p_offset: offset
+    });
+  },
+
+  async getUserDetails(userId) {
+    return this.callRpc('admin_get_user_details', { p_user_id: userId });
+  },
+
+  async toggleUserSuspension(userId, suspend, reason) {
+    return this.callRpc('admin_toggle_user_suspension', {
+      p_user_id: userId,
+      p_suspend: suspend,
+      p_reason: reason
+    });
+  },
+
+  // 4. Withdrawals & Config
+  async listWithdrawals(status = 'ALL', search = '', limit = 50, offset = 0) {
+    return this.callRpc('admin_get_all_withdrawals', {
+      p_status: status,
+      p_search: search.trim() || null,
+      p_limit: limit,
+      p_offset: offset
+    });
+  },
+
+  async approveWithdrawal(requestId, notes = '', completePayout = true, providerRef = null) {
+    return this.callRpc('admin_approve_withdrawal', {
+      p_request_id: requestId,
+      p_admin_notes: notes || null,
+      p_complete_payout: Boolean(completePayout),
+      p_provider_reference: providerRef || null
+    });
+  },
+
+  async markWithdrawalProcessing(requestId, notes = '') {
+    return this.callRpc('admin_mark_withdrawal_processing', {
+      p_request_id: requestId,
+      p_admin_notes: notes || null
+    });
+  },
+
+  async rejectWithdrawal(requestId, reason, notes = '') {
+    return this.callRpc('admin_reject_withdrawal', {
+      p_request_id: requestId,
+      p_rejection_reason: reason,
+      p_admin_notes: notes || null
+    });
+  },
+
+  async markWithdrawalPaid(requestId, providerRef, notes = '') {
+    return this.callRpc('admin_mark_withdrawal_paid', {
+      p_request_id: requestId,
+      p_provider_reference: providerRef,
+      p_admin_notes: notes || null
+    });
+  },
+
+  async retryWithdrawal(requestId, notes = '') {
+    return this.callRpc('admin_retry_withdrawal', {
+      p_request_id: requestId,
+      p_admin_notes: notes || null
+    });
+  },
+
+  async getWithdrawalConfig() {
+    return this.callRpc('admin_get_withdrawal_config');
+  },
+
+  async updateWithdrawalConfig(cfg) {
+    return this.callRpc('admin_update_withdrawal_config', {
+      p_is_withdrawal_enabled: Boolean(cfg.is_withdrawal_enabled),
+      p_min_coins: parseInt(cfg.min_coins, 10),
+      p_max_coins: parseInt(cfg.max_coins, 10),
+      p_coins_per_rupee: parseInt(cfg.coins_per_rupee, 10),
+      p_fee_percentage: parseFloat(cfg.fee_percentage),
+      p_daily_request_limit: parseInt(cfg.daily_request_limit, 10),
+      p_max_pending_requests: parseInt(cfg.max_pending_requests, 10),
+      p_maintenance_message: cfg.maintenance_message || null
+    });
+  },
+
+  // 5. Wallets & Transactions
+  async listTransactions(search = '', type = 'ALL', limit = 40, offset = 0) {
+    return this.callRpc('admin_list_transactions', {
+      p_search: search.trim() || null,
+      p_type: type,
+      p_limit: limit,
+      p_offset: offset
+    });
+  },
+
+  async manualWalletAdjustment(userId, amount, type, reason, idempotencyKey) {
+    return this.callRpc('admin_manual_wallet_adjustment', {
+      p_user_id: userId,
+      p_amount: parseInt(amount, 10),
+      p_type: type,
+      p_reason: reason,
+      p_idempotency_key: idempotencyKey || ('MANUAL-' + Date.now())
+    });
+  },
+
+  // 6. Rewards
+  async getRewardConfigs() {
+    return this.callRpc('admin_get_reward_configs');
+  },
+
+  async updateRewardConfig(activityType, amount, dailyLimit, cooldown, isActive, configData = null) {
+    return this.callRpc('admin_update_reward_config', {
+      p_activity_type: activityType,
+      p_reward_amount: parseInt(amount, 10),
+      p_daily_limit: parseInt(dailyLimit, 10),
+      p_cooldown_seconds: parseInt(cooldown, 10),
+      p_is_active: Boolean(isActive),
+      p_config_data: configData
+    });
+  },
+
+  // 7. Ads Management System
+  async getAdConfigs() {
+    return this.callRpc('admin_get_ad_configs');
+  },
+
+  async updateGlobalAdConfig(cfg) {
+    return this.callRpc('admin_update_global_ad_config', {
+      p_ads_enabled: Boolean(cfg.ads_enabled),
+      p_is_test_mode: Boolean(cfg.is_test_mode),
+      p_admob_app_id: cfg.admob_app_id || null,
+      p_default_rewarded_unit_id: cfg.default_rewarded_unit_id || null,
+      p_default_interstitial_unit_id: cfg.default_interstitial_unit_id || null,
+      p_default_banner_unit_id: cfg.default_banner_unit_id || null,
+      p_global_cooldown_seconds: parseInt(cfg.global_cooldown_seconds || 0, 10),
+      p_max_ads_per_user_per_day: parseInt(cfg.max_ads_per_user_per_day || 0, 10),
+      p_premium_ad_free: Boolean(cfg.premium_ad_free)
+    });
+  },
+
+  async saveAdPlacement(p) {
+    return this.callRpc('admin_save_ad_placement', {
+      p_id: p.id || null,
+      p_placement_key: p.placement_key,
+      p_title: p.title,
+      p_screen_name: p.screen_name,
+      p_trigger_when: p.trigger_when,
+      p_ad_format: p.ad_format,
+      p_ad_unit_id: p.ad_unit_id || null,
+      p_cooldown_seconds: parseInt(p.cooldown_seconds || 0, 10),
+      p_frequency_count: parseInt(p.frequency_count || 1, 10),
+      p_ads_required: parseInt(p.ads_required || 1, 10),
+      p_min_delay_seconds: parseInt(p.min_delay_seconds || 0, 10),
+      p_daily_cap: parseInt(p.daily_cap || 0, 10),
+      p_skip_for_premium: Boolean(p.skip_for_premium),
+      p_is_enabled: Boolean(p.is_enabled),
+      p_priority: parseInt(p.priority || 10, 10),
+      p_notes: p.notes || null
+    });
+  },
+
+  async deleteAdPlacement(id) {
+    return this.callRpc('admin_delete_ad_placement', { p_id: id });
+  },
+
+  // 8. Quizzes
+  async getQuizCategories() {
+    return this.callRpc('admin_get_quiz_categories');
+  },
+
+  async getQuizQuestions(categoryId = null, search = '', limit = 50, offset = 0) {
+    return this.callRpc('admin_get_quiz_questions', {
+      p_category_id: categoryId || null,
+      p_search: search.trim() || null,
+      p_limit: limit,
+      p_offset: offset
+    });
+  },
+
+  async saveQuizQuestion(question) {
+    return this.callRpc('admin_save_quiz_question', {
+      p_id: question.id || null,
+      p_category_id: question.category_id || null,
+      p_question_text: question.question_text,
+      p_options: question.options,
+      p_correct_key: question.correct_key,
+      p_difficulty: question.difficulty || 'MEDIUM',
+      p_points: parseInt(question.points || 10, 10),
+      p_is_active: question.is_active !== false
+    });
+  },
+
+  async deleteQuizQuestion(id) {
+    return this.callRpc('admin_delete_quiz_question', { p_question_id: id });
+  },
+
+  // 9. Referrals & Leaderboard
+  async getReferralsOverview(limit = 50) {
+    return this.callRpc('admin_get_referrals_overview', { p_limit: limit });
+  },
+
+  async getLeaderboardOverview(period = 'DAILY', limit = 50) {
+    return this.callRpc('admin_get_leaderboard_overview', { p_period_type: period, p_limit: limit });
+  },
+
+  // 10. Notifications (Manual + Automatic)
+  async sendAnnouncement(title, body, category = 'ANNOUNCEMENT', targetAudience = 'ALL', deepLink = 'quizguru://announcements', metadata = {}, targetUserEmail = null, scheduledFor = null) {
+    const rpcResult = await this.callRpc('admin_send_announcement', {
+      p_title: title.trim(),
+      p_body: body.trim(),
+      p_category: category,
+      p_target_audience: targetAudience,
+      p_deep_link: deepLink.trim(),
+      p_metadata: metadata,
+      p_target_user_email: targetUserEmail ? targetUserEmail.trim() : null,
+      p_scheduled_for: scheduledFor || null
+    });
+
+    try {
+      const { ok, data: edgeJson } = await this.dispatchPushEdge({
+        announcement_id: rpcResult.announcement_id,
+        user_ids: rpcResult.target_user_ids || [],
+        target_audience: targetAudience,
+        target_user_email: targetUserEmail ? targetUserEmail.trim() : null,
+        category,
+        title: title.trim(),
+        body: body.trim(),
+        deep_link: deepLink.trim(),
+        event_id: `ann_${rpcResult.announcement_id}`,
+        send_after: scheduledFor || null,
+        data: metadata
+      });
+      return {
+        ...rpcResult,
+        edge_dispatched: ok && Boolean(edgeJson.provider_accepted),
+        onesignal_notification_id: edgeJson.onesignal_notification_id || null,
+        eligible_count: edgeJson.eligible_count ?? rpcResult.target_count,
+        provider_error: edgeJson.error || null
+      };
+    } catch (edgeErr) {
+      console.warn('Edge Function dispatch warning:', edgeErr);
+      return {
+        ...rpcResult,
+        edge_dispatched: false,
+        provider_error: edgeErr.message
+      };
+    }
+  },
+
+  async getNotificationAutomations() {
+    return this.callRpc('admin_get_notification_automations');
+  },
+
+  async updateNotificationAutomation(rule) {
+    return this.callRpc('admin_update_notification_automation', {
+      p_rule_key: rule.rule_key,
+      p_message_title: rule.message_title,
+      p_message_body: rule.message_body,
+      p_deep_link: rule.deep_link,
+      p_schedule_time_ist: rule.schedule_time_ist,
+      p_cooldown_hours: parseInt(rule.cooldown_hours || 24, 10),
+      p_is_enabled: Boolean(rule.is_enabled)
+    });
+  },
+
+  async triggerAutomationNow(ruleKey) {
+    const prep = await this.callRpc('admin_prepare_automation_dispatch', { p_rule_key: ruleKey });
+    const ids = prep.target_user_ids || [];
+    if (!ids.length) {
+      return { ...prep, edge_dispatched: false, provider_error: 'No eligible active users matched this rule right now.' };
+    }
+    try {
+      const eventId = `auto_${ruleKey.toLowerCase()}_${Date.now()}`;
+      const { ok, data: edgeJson } = await this.dispatchPushEdge({
+        user_ids: ids,
+        category: prep.category,
+        title: prep.title,
+        body: prep.body,
+        deep_link: prep.deep_link,
+        event_id: eventId,
+        data: { automation_rule: ruleKey }
+      });
+      return {
+        ...prep,
+        edge_dispatched: ok && Boolean(edgeJson.provider_accepted),
+        onesignal_notification_id: edgeJson.onesignal_notification_id || null,
+        eligible_count: edgeJson.eligible_count ?? ids.length,
+        provider_error: edgeJson.error || null
+      };
+    } catch (err) {
+      return { ...prep, edge_dispatched: false, provider_error: err.message };
+    }
+  },
+
+  async getAnnouncements(limit = 30, offset = 0) {
+    return this.callRpc('admin_get_announcements', { p_limit: limit, p_offset: offset });
+  },
+
+  async getNotificationStats() {
+    return this.callRpc('admin_get_notification_stats');
+  },
+
+  async getRecentDeliveryLogs(limit = 30) {
+    return this.callRpc('admin_get_recent_delivery_logs', { p_limit: limit });
+  },
+
+  // 11. Audit Logs, Security & Promo Codes
+  async getSecurityOverview() {
+    return this.callRpc('admin_get_security_overview');
+  },
+
+  async updateSecurityConfig(cfg) {
+    return this.callRpc('admin_update_security_config', {
+      p_max_accounts_per_device: parseInt(cfg.max_accounts_per_device || 1, 10),
+      p_exempt_admins: Boolean(cfg.exempt_admins),
+      p_block_rooted_devices: Boolean(cfg.block_rooted_devices),
+      p_block_emulators: Boolean(cfg.block_emulators),
+      p_block_debugger: Boolean(cfg.block_debugger),
+      p_block_vpn_proxy: Boolean(cfg.block_vpn_proxy),
+      p_block_same_device_referrals: Boolean(cfg.block_same_device_referrals),
+      p_max_earning_actions_per_minute: parseInt(cfg.max_earning_actions_per_minute || 15, 10),
+      p_auto_flag_withdrawal_risk_score: parseInt(cfg.auto_flag_withdrawal_risk_score || 60, 10),
+      p_auto_suspend_risk_score: parseInt(cfg.auto_suspend_risk_score || 90, 10)
+    });
+  },
+
+  async manageDeviceBan(fingerprint, ban, reason = null, clearBindings = false) {
+    return this.callRpc('admin_manage_device_ban', {
+      p_device_fingerprint: fingerprint,
+      p_ban: Boolean(ban),
+      p_reason: reason || null,
+      p_clear_bindings: Boolean(clearBindings)
+    });
+  },
+
+  async resetUserRisk(userId) {
+    return this.callRpc('admin_reset_user_risk', { p_user_id: userId });
+  },
+
+  async listPromoCodes() {
+    return this.callRpc('admin_list_promo_codes');
+  },
+
+  async savePromoCode(promo) {
+    return this.callRpc('admin_save_promo_code', {
+      p_code: promo.code,
+      p_title: promo.title || 'Bonus Promo Code',
+      p_coin_reward: parseInt(promo.coin_reward, 10),
+      p_max_uses: parseInt(promo.max_uses, 10),
+      p_expires_at: promo.expires_at || null,
+      p_is_active: Boolean(promo.is_active)
+    });
+  },
+
+  async deletePromoCode(id) {
+    return this.callRpc('admin_delete_promo_code', { p_id: id });
+  },
+
+  async getAuditLogs(actionType = 'ALL', limit = 50, offset = 0) {
+    return this.callRpc('admin_get_audit_logs', {
+      p_action_type: actionType,
+      p_limit: limit,
+      p_offset: offset
+    });
+  },
+
+  exportToCsv(filename, rows) {
+    if (!rows || !rows.length) {
+      showToast('No data to export', 'warning');
+      return;
+    }
+    const separator = ',';
+    const keys = Object.keys(rows[0]);
+    const csvContent =
+      keys.join(separator) +
+      '\n' +
+      rows.map(row => keys.map(k => {
+        let cell = row[k] === null || row[k] === undefined ? '' : row[k];
+        cell = cell instanceof Date
+          ? cell.toLocaleString()
+          : typeof cell === 'object'
+          ? JSON.stringify(cell).replace(/"/g, '""')
+          : cell.toString().replace(/"/g, '""');
+        if (cell.search(/("|,|\n)/g) >= 0) {
+          cell = `"${cell}"`;
+        }
+        return cell;
+      }).join(separator)).join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    if (link.download !== undefined) {
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', filename);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${rows.length} rows to ${filename}`, 'success');
+    }
+  }
+};
+
+
+// === app.js ===
+// QuizGuru Admin Panel App Controller v2
+let charts = {};
+let cachedQuestions = [];
+let cachedCategories = [];
+let cachedPlacements = [];
+let cachedAutomations = [];
+let cachedRewards = [];
+
+let currentAuthMode = 'email';
+let isLoggingIn = false;
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => initApp());
+} else {
+  initApp();
+}
+
+async function initApp() {
+  try { setupLoginForm(); } catch (e) { console.error('setupLoginForm error:', e); }
+  try { setupNavigation(); } catch (e) { console.error('setupNavigation error:', e); }
+  try { setupAnnouncementListeners(); } catch (e) { console.error('setupAnnouncementListeners error:', e); }
+  try { checkSession(); } catch (e) { console.error('checkSession error:', e); showLoginView(); }
+}
+
+function checkSession() {
+  const token = CONFIG.getAuthToken();
+  const user = CONFIG.getAdminUser();
+
+  if (token && user) {
+    showDashboardView();
+  } else {
+    showLoginView();
+  }
+}
+
+function showLoginView() {
+  const loginView = document.getElementById('login-view');
+  const adminLayout = document.getElementById('admin-layout');
+  if (loginView) {
+    loginView.classList.remove('hidden');
+    loginView.classList.add('flex');
+    loginView.style.display = 'flex';
+  }
+  if (adminLayout) {
+    adminLayout.classList.add('hidden');
+    adminLayout.style.display = 'none';
+  }
+}
+
+function showDashboardView() {
+  const loginView = document.getElementById('login-view');
+  const adminLayout = document.getElementById('admin-layout');
+  if (loginView) {
+    loginView.classList.add('hidden');
+    loginView.classList.remove('flex');
+    loginView.style.display = 'none';
+  }
+  if (adminLayout) {
+    adminLayout.classList.remove('hidden');
+    adminLayout.classList.add('flex');
+    adminLayout.style.display = 'flex';
+  }
+
+  const user = CONFIG.getAdminUser();
+  const displayEl = document.getElementById('admin-user-display');
+  if (user && displayEl) {
+    displayEl.textContent = user.email || user.display_name || 'Admin';
+  }
+
+  navigateTo('dashboard');
+}
+
+// ------------------------------------------------------------------------------
+// LOGIN & SESSION
+// ------------------------------------------------------------------------------
+async function handleLoginSubmit(e) {
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (isLoggingIn) return false;
+
+  const form = document.getElementById('login-form');
+  const submitBtn = document.getElementById('btn-login-submit') || form?.querySelector('button[type="submit"]');
+  const errBox = document.getElementById('login-error-box');
+  const pwInput = document.getElementById('login-password-input');
+  const originalText = submitBtn ? submitBtn.textContent : 'Sign In to Admin Console';
+
+  if (errBox) {
+    errBox.classList.add('hidden');
+    errBox.textContent = '';
+  }
+
+  isLoggingIn = true;
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Signing In...';
+  }
+
+  try {
+    if (currentAuthMode === 'email') {
+      const email = document.getElementById('login-email-input').value.trim();
+      const password = pwInput ? pwInput.value : '';
+      if (!email || !password) {
+        throw new Error('Please enter both administrator email and password.');
+      }
+
+      const authData = await AdminApi.signInWithEmailPassword(email, password);
+      const token = authData?.token || authData?.access_token;
+      if (!token) {
+        throw new Error('No session token returned by Supabase.');
+      }
+      CONFIG.setAuthToken(token);
+      if (authData.admin_user) {
+        CONFIG.setAdminUser(authData.admin_user);
+        showToast('Signed in to QuizGuru Admin Console', 'success');
+        showDashboardView();
+        if (pwInput) pwInput.value = '';
+        return false;
+      }
+    } else {
+      const token = document.getElementById('admin-token-input').value.trim();
+      if (!token) {
+        throw new Error('Please enter a valid Admin Bearer / Session token.');
+      }
+      CONFIG.setAuthToken(token);
+    }
+
+    const status = await AdminApi.checkAdminStatus();
+    if (status?.is_admin) {
+      CONFIG.setAdminUser(status);
+      showToast('Authenticated as Administrator', 'success');
+      showDashboardView();
+      if (pwInput) pwInput.value = '';
+    } else {
+      throw new Error('Access denied: Account does not have administrator privileges.');
+    }
+  } catch (err) {
+    CONFIG.clearSession();
+    const msg = err?.message || 'Authentication failed';
+    if (errBox) {
+      errBox.textContent = msg;
+      errBox.classList.remove('hidden');
+    }
+    showToast(msg, 'error');
+  } finally {
+    isLoggingIn = false;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalText;
+    }
+  }
+  return false;
+}
+
+function setupLoginForm() {
+  const form = document.getElementById('login-form');
+  if (!form) return;
+
+  currentAuthMode = 'email';
+  const tabEmail = document.getElementById('tab-login-email');
+  const tabToken = document.getElementById('tab-login-token');
+  const emailFields = document.getElementById('login-email-fields');
+  const tokenFields = document.getElementById('login-token-fields');
+  const pwInput = document.getElementById('login-password-input');
+  const togglePwBtn = document.getElementById('btn-toggle-login-pw');
+
+  if (togglePwBtn && pwInput) {
+    togglePwBtn.addEventListener('click', () => {
+      const isHidden = pwInput.type === 'password';
+      pwInput.type = isHidden ? 'text' : 'password';
+      togglePwBtn.textContent = isHidden ? 'Hide' : 'Show';
+    });
+  }
+
+  if (tabEmail && tabToken) {
+    tabEmail.addEventListener('click', () => {
+      currentAuthMode = 'email';
+      tabEmail.className = 'flex-1 py-2 text-xs font-bold text-purple-700 border-b-2 border-purple-700';
+      tabToken.className = 'flex-1 py-2 text-xs font-medium text-slate-400 hover:text-slate-600';
+      emailFields.classList.remove('hidden');
+      tokenFields.classList.add('hidden');
+    });
+
+    tabToken.addEventListener('click', () => {
+      currentAuthMode = 'token';
+      tabToken.className = 'flex-1 py-2 text-xs font-bold text-purple-700 border-b-2 border-purple-700';
+      tabEmail.className = 'flex-1 py-2 text-xs font-medium text-slate-400 hover:text-slate-600';
+      tokenFields.classList.remove('hidden');
+      emailFields.classList.add('hidden');
+    });
+  }
+
+  form.addEventListener('submit', handleLoginSubmit);
+
+  document.getElementById('btn-logout')?.addEventListener('click', () => {
+    CONFIG.clearSession();
+    showToast('Signed out from admin session', 'info');
+    showLoginView();
+  });
+}
+
+// ------------------------------------------------------------------------------
+// NAVIGATION
+// ------------------------------------------------------------------------------
+function setupNavigation() {
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const target = item.getAttribute('data-target');
+      if (target) navigateTo(target);
+    });
+  });
+
+  const mobileToggle = document.getElementById('mobile-menu-toggle');
+  const sidebar = document.getElementById('admin-sidebar');
+  if (mobileToggle && sidebar) {
+    mobileToggle.addEventListener('click', () => {
+      sidebar.classList.toggle('-translate-x-full');
+    });
+  }
+}
+
+function navigateTo(sectionId) {
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.classList.toggle('active', item.getAttribute('data-target') === sectionId);
+  });
+
+  document.querySelectorAll('.content-section').forEach(sec => sec.classList.add('hidden'));
+  const targetSec = document.getElementById(`section-${sectionId}`);
+  if (targetSec) targetSec.classList.remove('hidden');
+
+  const sidebar = document.getElementById('admin-sidebar');
+  if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+    sidebar.classList.add('-translate-x-full');
+  }
+
+  switch (sectionId) {
+    case 'dashboard': loadDashboardData(); break;
+    case 'users': loadUsersData(0); break;
+    case 'withdrawals': loadWithdrawalsData(); break;
+    case 'wallets': loadWalletsData(); break;
+    case 'ads': loadAdsData(); break;
+    case 'announcements': loadAnnouncementsData(); break;
+    case 'rewards': loadRewardsData(); break;
+    case 'quizzes': loadQuizzesData(); break;
+    case 'referrals': loadReferralsData(); break;
+    case 'leaderboard': loadLeaderboardData(); break;
+    case 'promos': loadPromosData(); break;
+    case 'security': loadSecurityData(); break;
+    case 'settings': loadSettingsData(); break;
+  }
+}
+
+// ------------------------------------------------------------------------------
+// 1. DASHBOARD OVERVIEW
+// ------------------------------------------------------------------------------
+async function loadDashboardData() {
+  try {
+    const data = await AdminApi.getDashboardOverview(30);
+    const s = data.summary || {};
+
+    if (s.coins_per_rupee) {
+      CONFIG.coinsPerInr = Number(s.coins_per_rupee);
+      const rateBanner = document.getElementById('rate-banner-text');
+      if (rateBanner) rateBanner.textContent = `${CONFIG.coinsPerInr} Coins = ₹1`;
+    }
+
+    document.getElementById('metric-total-users').textContent = Number(s.total_users || 0).toLocaleString();
+    document.getElementById('metric-active-users').textContent = Number(s.active_users_7d || 0).toLocaleString();
+    document.getElementById('metric-coins-earned').textContent = Number(s.total_coins_earned || 0).toLocaleString();
+    document.getElementById('metric-coins-withdrawn').textContent = Number(s.total_coins_withdrawn || 0).toLocaleString();
+    document.getElementById('metric-pending-withdrawals').textContent = `${s.pending_withdrawals_count || 0} (${Number(s.pending_withdrawals_coins || 0).toLocaleString()} coins)`;
+    document.getElementById('metric-completed-payouts').textContent = `₹${Number(s.completed_payouts_inr || 0).toFixed(2)}`;
+    document.getElementById('metric-quiz-completions').textContent = `${s.verified_quiz_completions || 0} / ${s.total_quiz_sessions || 0}`;
+    document.getElementById('metric-active-premium').textContent = Number(s.active_premium_users || 0).toLocaleString();
+
+    renderDashboardCharts(data.charts || {});
+  } catch (err) {
+    showToast(`Failed to load dashboard: ${err.message}`, 'error');
+  }
+}
+
+function renderDashboardCharts(chartsData) {
+  if (typeof Chart === 'undefined') return;
+  const regCtx = document.getElementById('chart-registrations');
+  if (regCtx) {
+    if (charts.reg) charts.reg.destroy();
+    const rows = chartsData.daily_registrations || [];
+    charts.reg = new Chart(regCtx, {
+      type: 'line',
+      data: {
+        labels: rows.length ? rows.map(d => d.date) : ['No data'],
+        datasets: [{
+          label: 'New Registrations',
+          data: rows.length ? rows.map(d => d.count) : [0],
+          borderColor: '#6D28D9',
+          backgroundColor: 'rgba(109, 40, 217, 0.12)',
+          fill: true,
+          tension: 0.35
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+
+  const earnCtx = document.getElementById('chart-earnings');
+  if (earnCtx) {
+    if (charts.earn) charts.earn.destroy();
+    const rows = chartsData.daily_earnings || [];
+    charts.earn = new Chart(earnCtx, {
+      type: 'bar',
+      data: {
+        labels: rows.length ? rows.map(d => d.date) : ['No data'],
+        datasets: [{
+          label: 'Coins Distributed',
+          data: rows.length ? rows.map(d => d.coins) : [0],
+          backgroundColor: '#6366F1',
+          borderRadius: 6
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+
+  const distCtx = document.getElementById('chart-reward-dist');
+  if (distCtx) {
+    if (charts.dist) charts.dist.destroy();
+    const items = chartsData.reward_distribution || [];
+    charts.dist = new Chart(distCtx, {
+      type: 'doughnut',
+      data: {
+        labels: items.length ? items.map(i => (i.activity_type || 'OTHER').replace(/_/g, ' ')) : ['No activity yet'],
+        datasets: [{
+          data: items.length ? items.map(i => i.total_coins) : [1],
+          backgroundColor: items.length ? ['#6D28D9', '#6366F1', '#EC4899', '#10B981', '#F59E0B', '#06B6D4'] : ['#E2E8F0']
+        }]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
+}
+
+// ------------------------------------------------------------------------------
+// 2. USER MANAGEMENT
+// ------------------------------------------------------------------------------
+let currentUsersPage = 0;
+const USERS_PER_PAGE = 25;
+
+async function loadUsersData(page = 0) {
+  currentUsersPage = page;
+  const tbody = document.getElementById('users-table-body');
+  const search = document.getElementById('user-search-input')?.value || '';
+  const status = document.getElementById('user-status-filter')?.value || 'ALL';
+
+  tbody.innerHTML = `<tr><td colspan="9" class="text-center py-6 text-slate-400">Loading users...</td></tr>`;
+
+  try {
+    const data = await AdminApi.listUsers(search, status, USERS_PER_PAGE, page * USERS_PER_PAGE);
+    const users = data.users || [];
+    document.getElementById('users-total-count').textContent = `Total: ${data.total || 0}`;
+
+    if (!users.length) {
+      tbody.innerHTML = `<tr><td colspan="9" class="text-center py-6 text-slate-400">No users matched.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = users.map(u => {
+      const statusBadge = u.is_suspended
+        ? `<span class="badge badge-suspended">Suspended</span>`
+        : `<span class="badge badge-active">Active</span>`;
+      const premiumBadge = u.is_premium
+        ? `<span class="badge badge-approved">VIP</span>`
+        : `<span class="text-xs text-slate-400">Free</span>`;
+      const adminBadge = u.is_admin ? `<span class="text-[10px] font-bold text-purple-700 ml-1">[Admin]</span>` : '';
+      const riskVal = Number(u.risk_score || 0);
+      const riskColor = riskVal >= 60 ? 'badge-rejected' : riskVal >= 30 ? 'badge-pending' : 'badge-active';
+      const initial = escapeHtml((u.display_name || 'U').charAt(0).toUpperCase());
+      const avatarHtml = u.avatar_url
+        ? `<img src="${escapeHtml(u.avatar_url)}" class="w-8 h-8 rounded-full object-cover border border-slate-200" alt="" onerror="this.style.display='none'">`
+        : `<div class="w-8 h-8 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center font-bold text-xs">${initial}</div>`;
+
+      return `
+        <tr>
+          <td>
+            <div class="flex items-center gap-3">
+              ${avatarHtml}
+              <div>
+                <div class="font-semibold text-slate-900">${escapeHtml(u.display_name || 'User')} ${adminBadge}</div>
+                <div class="text-[11px] text-slate-400 font-mono">${escapeHtml((u.id || '').substring(0, 12))}...</div>
+              </div>
+            </div>
+          </td>
+          <td class="text-xs text-slate-600">${escapeHtml(u.email)}</td>
+          <td>
+            <div class="font-bold text-purple-700">${Number(u.coin_balance || 0).toLocaleString()}</div>
+            <div class="text-[10px] text-slate-400">${formatCoinsAsInr(u.coin_balance || 0)}</div>
+          </td>
+          <td class="text-xs">${Number(u.lifetime_earned || 0).toLocaleString()}</td>
+          <td class="text-xs">${u.referral_count || 0}</td>
+          <td>${premiumBadge}</td>
+          <td>
+            <span class="badge ${riskColor}">Risk ${riskVal}</span>
+            <div class="text-[10px] text-slate-400 mt-0.5">${u.device_count || 0} device(s)</div>
+          </td>
+          <td>${statusBadge}</td>
+          <td>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="viewUserDetails('${u.id}')" class="px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 rounded">View</button>
+              <button onclick="sendDirectPushToUser('${escapeHtml(u.email)}')" class="px-2 py-1 text-xs font-semibold text-purple-700 hover:bg-purple-50 rounded" title="Send Push Notification">Push</button>
+              ${riskVal > 0 ? `<button onclick="resetUserRiskScore('${u.id}')" class="px-2 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-50 rounded">Reset Risk</button>` : ''}
+              ${u.is_suspended
+                ? `<button onclick="toggleSuspendModal('${u.id}', false, '${escapeHtml(u.email)}')" class="px-2 py-1 text-xs font-semibold text-emerald-600 hover:bg-emerald-50 rounded">Activate</button>`
+                : `<button onclick="toggleSuspendModal('${u.id}', true, '${escapeHtml(u.email)}')" class="px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded">Suspend</button>`}
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="9" class="text-center py-6 text-rose-500">Error: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function viewUserDetails(userId) {
+  try {
+    const data = await AdminApi.getUserDetails(userId);
+    const p = data.profile || {};
+    const w = data.wallet || {};
+
+    document.getElementById('modal-user-name').textContent = p.display_name || 'User';
+    document.getElementById('modal-user-email').textContent = p.email || '';
+    document.getElementById('modal-user-id').textContent = p.id || '';
+    document.getElementById('modal-user-balance').textContent = `${Number(w.coin_balance || 0).toLocaleString()} (${formatCoinsAsInr(w.coin_balance || 0)})`;
+    document.getElementById('modal-user-reserved').textContent = Number(w.reserved_balance || 0).toLocaleString();
+    document.getElementById('modal-user-earned').textContent = Number(w.lifetime_earned || 0).toLocaleString();
+    document.getElementById('modal-user-withdrawn').textContent = Number(w.lifetime_withdrawn || 0).toLocaleString();
+    document.getElementById('modal-user-status').innerHTML = p.is_suspended
+      ? `<span class="badge badge-suspended">Suspended: ${escapeHtml(p.suspension_reason || 'N/A')}</span>`
+      : `<span class="badge badge-active">Active</span>`;
+
+    const txList = document.getElementById('modal-user-tx-list');
+    txList.innerHTML = (data.recent_transactions || []).map(t => `
+      <div class="flex justify-between py-2 border-b border-slate-100 text-xs">
+        <div>
+          <span class="font-semibold text-slate-800">${escapeHtml(t.type || t.transaction_type)}</span>
+          <span class="text-slate-400 ml-2">${escapeHtml(t.description || '')}</span>
+        </div>
+        <div class="font-mono font-bold ${(t.type || t.transaction_type) === 'CREDIT' ? 'text-emerald-600' : 'text-rose-600'}">
+          ${(t.type || t.transaction_type) === 'CREDIT' ? '+' : '-'}${t.amount}
+        </div>
+      </div>
+    `).join('') || '<div class="text-xs text-slate-400 py-2">No recent transactions.</div>';
+
+    document.getElementById('btn-modal-manual-adjust').setAttribute('data-user-id', p.id);
+    document.getElementById('btn-modal-push-user').setAttribute('data-user-email', p.email || p.id);
+    document.getElementById('user-details-modal').classList.remove('hidden');
+  } catch (err) {
+    showToast(`Failed to load user details: ${err.message}`, 'error');
+  }
+}
+
+function sendDirectPushToUser(emailOrId) {
+  navigateTo('announcements');
+  switchNotifTab('manual');
+  const selectAud = document.getElementById('compose-audience');
+  const wrap = document.getElementById('compose-specific-user-wrap');
+  const targetInput = document.getElementById('compose-target-user');
+  if (selectAud) selectAud.value = 'SPECIFIC_USER';
+  if (wrap) wrap.classList.remove('hidden');
+  if (targetInput) targetInput.value = emailOrId;
+  document.getElementById('compose-title')?.focus();
+}
+
+function openDirectPushFromModal() {
+  const target = document.getElementById('btn-modal-push-user')?.getAttribute('data-user-email');
+  document.getElementById('user-details-modal').classList.add('hidden');
+  if (target) sendDirectPushToUser(target);
+}
+
+function toggleSuspendModal(userId, suspend, email) {
+  const reason = prompt(suspend ? `Suspend ${email}?\nEnter mandatory reason:` : `Reactivate ${email}?\nEnter reason:`);
+  if (reason === null) return;
+  if (suspend && !reason.trim()) {
+    showToast('Suspension reason is required', 'warning');
+    return;
+  }
+
+  AdminApi.toggleUserSuspension(userId, suspend, reason.trim() || 'Admin action').then(res => {
+    showToast(res.message || 'Account updated', 'success');
+    loadUsersData(currentUsersPage);
+  }).catch(err => showToast(`Failed: ${err.message}`, 'error'));
+}
+
+// ------------------------------------------------------------------------------
+// 3. WITHDRAWALS & PAYOUT CONFIG
+// ------------------------------------------------------------------------------
+function togglePayoutConfigCard() {
+  const card = document.getElementById('payout-config-card');
+  if (!card) return;
+  card.classList.toggle('hidden');
+  if (!card.classList.contains('hidden')) {
+    loadWithdrawalConfig();
+  }
+}
+
+async function loadWithdrawalConfig() {
+  try {
+    const cfg = await AdminApi.getWithdrawalConfig();
+    if (!cfg) return;
+    document.getElementById('wc-enabled').checked = cfg.is_withdrawal_enabled !== false;
+    document.getElementById('wc-coins-per-inr').value = cfg.coins_per_rupee || 200;
+    document.getElementById('wc-fee-pct').value = cfg.fee_percentage ?? 5;
+    document.getElementById('wc-min-coins').value = cfg.min_coins || 500;
+    document.getElementById('wc-max-coins').value = cfg.max_coins || 50000;
+    document.getElementById('wc-daily-limit').value = cfg.daily_request_limit || 2;
+    document.getElementById('wc-max-pending').value = cfg.max_pending_requests || 1;
+    document.getElementById('wc-maint-msg').value = cfg.maintenance_message || '';
+  } catch (err) {
+    showToast(`Failed to load payout rules: ${err.message}`, 'error');
+  }
+}
+
+async function saveWithdrawalConfig() {
+  try {
+    const cfg = {
+      is_withdrawal_enabled: document.getElementById('wc-enabled').checked,
+      coins_per_rupee: document.getElementById('wc-coins-per-inr').value,
+      fee_percentage: document.getElementById('wc-fee-pct').value,
+      min_coins: document.getElementById('wc-min-coins').value,
+      max_coins: document.getElementById('wc-max-coins').value,
+      daily_request_limit: document.getElementById('wc-daily-limit').value,
+      max_pending_requests: document.getElementById('wc-max-pending').value,
+      maintenance_message: document.getElementById('wc-maint-msg').value.trim()
+    };
+    const res = await AdminApi.updateWithdrawalConfig(cfg);
+    CONFIG.coinsPerInr = parseInt(cfg.coins_per_rupee, 10) || 200;
+    showToast(res.message || 'Withdrawal rules updated', 'success');
+  } catch (err) {
+    showToast(`Save failed: ${err.message}`, 'error');
+  }
+}
+
+let loadedWithdrawalsMap = {};
+
+async function loadWithdrawalsData() {
+  const tbody = document.getElementById('withdrawals-table-body');
+  const search = document.getElementById('withdrawal-search-input')?.value || '';
+  const status = document.getElementById('withdrawal-status-filter')?.value || 'ALL';
+
+  tbody.innerHTML = `<tr><td colspan="10" class="text-center py-6 text-slate-400">Loading withdrawals...</td></tr>`;
+
+  try {
+    const data = await AdminApi.listWithdrawals(status, search, 50, 0);
+    const withdrawals = data.withdrawals || [];
+    loadedWithdrawalsMap = {};
+    withdrawals.forEach(item => { loadedWithdrawalsMap[item.id] = item; });
+
+    if (!withdrawals.length) {
+      tbody.innerHTML = `<tr><td colspan="10" class="text-center py-6 text-slate-400">No withdrawal requests found.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = withdrawals.map(w => {
+      const badgeClass = {
+        PENDING: 'badge-pending',
+        APPROVED: 'badge-approved',
+        PROCESSING: 'badge-pending',
+        PAID: 'badge-paid',
+        COMPLETED: 'badge-paid',
+        REJECTED: 'badge-rejected',
+        FAILED: 'badge-failed'
+      }[w.status] || 'badge-neutral';
+
+      const actions = [];
+      if (w.status === 'PENDING') {
+        actions.push(`<button onclick="approveWithdrawal('${w.id}')" class="px-2.5 py-1 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded">✓ Approve &amp; Send Payout</button>`);
+        actions.push(`<button onclick="approveHoldWithdrawal('${w.id}')" class="px-2 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded border border-indigo-200">Hold</button>`);
+        actions.push(`<button onclick="rejectWithdrawalModal('${w.id}')" class="px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded">Reject</button>`);
+      } else if (w.status === 'APPROVED') {
+        actions.push(`<button onclick="approveWithdrawal('${w.id}')" class="px-2.5 py-1 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded">✓ Confirm Payment Arrived</button>`);
+        actions.push(`<button onclick="markPaidModal('${w.id}')" class="px-2 py-1 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded">With UTR</button>`);
+        actions.push(`<button onclick="rejectWithdrawalModal('${w.id}')" class="px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded">Reject</button>`);
+      } else if (w.status === 'PROCESSING') {
+        actions.push(`<button onclick="approveWithdrawal('${w.id}')" class="px-2.5 py-1 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded">✓ Confirm Payment Arrived</button>`);
+        actions.push(`<button onclick="rejectWithdrawalModal('${w.id}')" class="px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded">Reject</button>`);
+      } else if (w.status === 'FAILED') {
+        actions.push(`<button onclick="retryWithdrawal('${w.id}')" class="px-2 py-1 text-xs font-semibold text-amber-600 hover:bg-amber-50 rounded">Retry</button>`);
+      }
+
+      const feeText = Number(w.fee_inr || 0) > 0 ? `<div class="text-[10px] text-slate-400">Fee: ₹${Number(w.fee_inr).toFixed(2)}</div>` : '';
+      const destText = escapeHtml(w.payout_destination_full || w.masked_destination);
+      const utrText = w.provider_reference ? `<div class="text-[10px] text-emerald-700 font-semibold">Ref: ${escapeHtml(w.provider_reference)}</div>` : '';
+      const riskVal = Number(w.risk_score || 0);
+      const riskBadge = riskVal >= 60
+        ? `<span class="badge badge-rejected">High ${riskVal}</span>`
+        : riskVal >= 30
+          ? `<span class="badge badge-pending">Med ${riskVal}</span>`
+          : `<span class="badge badge-active">Safe ${riskVal}</span>`;
+
+      return `
+        <tr>
+          <td class="font-mono text-xs text-slate-400">${escapeHtml((w.id || '').substring(0, 10))}...</td>
+          <td>
+            <div class="font-semibold text-slate-800">${escapeHtml(w.user_name || 'User')}</div>
+            <div class="text-xs text-slate-400">${escapeHtml(w.user_email)}</div>
+          </td>
+          <td class="font-bold text-slate-800">${Number(w.requested_coins || 0).toLocaleString()}</td>
+          <td>
+            <div class="font-bold text-emerald-600">₹${Number(w.inr_amount || 0).toFixed(2)}</div>
+            ${feeText}
+          </td>
+          <td><span class="text-xs font-bold px-2 py-0.5 bg-slate-100 rounded">${escapeHtml(w.method_type)}</span></td>
+          <td class="font-mono text-xs text-slate-600">${destText}${utrText}</td>
+          <td>${riskBadge}</td>
+          <td><span class="badge ${badgeClass}">${w.status === 'PAID' ? 'Payment Arrived' : escapeHtml(w.status)}</span></td>
+          <td class="text-xs text-slate-500">${new Date(w.created_at).toLocaleDateString()}</td>
+          <td><div class="flex flex-wrap items-center gap-1.5">${actions.join('') || '<span class="text-xs text-slate-400">—</span>'}</div></td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-6 text-rose-500">Error: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function approveWithdrawal(id) {
+  if (!confirm('Approve withdrawal and mark Payment Arrived in user account?')) return;
+  try {
+    const res = await AdminApi.approveWithdrawal(id, 'Approved & Payment Arrived via Admin Console', true);
+    showToast(res.message || 'Approved & Payment Arrived!', 'success');
+    loadWithdrawalsData();
+  } catch (err) {
+    showToast(`Approval failed: ${err.message}`, 'error');
+  }
+}
+
+async function approveHoldWithdrawal(id) {
+  if (!confirm('Place request in Approved (Hold) queue for manual check before payment release?')) return;
+  try {
+    const res = await AdminApi.approveWithdrawal(id, 'Approved on hold via Admin Console', false);
+    showToast(res.message || 'Placed on Approved Hold', 'info');
+    loadWithdrawalsData();
+  } catch (err) {
+    showToast(`Hold failed: ${err.message}`, 'error');
+  }
+}
+
+async function markProcessingWithdrawal(id) {
+  try {
+    const res = await AdminApi.markWithdrawalProcessing(id, 'Processing payout via Admin Console');
+    showToast(res.message || 'Withdrawal marked PROCESSING', 'success');
+    loadWithdrawalsData();
+  } catch (err) {
+    showToast(`Status update failed: ${err.message}`, 'error');
+  }
+}
+
+function rejectWithdrawalModal(id) {
+  const reason = prompt('Reject withdrawal and atomically refund reserved coins back to wallet?\nEnter rejection reason:');
+  if (!reason || !reason.trim()) return;
+
+  AdminApi.rejectWithdrawal(id, reason.trim(), 'Rejected via Admin Console').then(res => {
+    showToast(res.message || 'Withdrawal rejected and coins refunded', 'success');
+    loadWithdrawalsData();
+  }).catch(err => showToast(`Rejection failed: ${err.message}`, 'error'));
+}
+
+function markPaidModal(id) {
+  openReleasePayoutModal(id);
+}
+
+function openReleasePayoutModal(id) {
+  const w = loadedWithdrawalsMap[id];
+  document.getElementById('payout-req-id').value = id;
+  document.getElementById('payout-modal-user').textContent = w
+    ? `${w.user_name || 'User'} (${w.user_email || ''})`
+    : id;
+  document.getElementById('payout-modal-amount').textContent = w
+    ? `₹${Number(w.inr_amount || 0).toFixed(2)} (${Number(w.requested_coins || 0).toLocaleString()} coins)`
+    : '—';
+  document.getElementById('payout-modal-dest').textContent = w
+    ? `${w.method_type || 'UPI'}: ${w.payout_destination_full || w.masked_destination || '***'}`
+    : '***';
+  document.getElementById('payout-utr-input').value = '';
+  document.getElementById('payout-notes-input').value = 'Paid via Admin Console';
+  document.getElementById('release-payout-modal').classList.remove('hidden');
+}
+
+function copyPayoutDestination() {
+  const reqId = document.getElementById('payout-req-id').value;
+  const w = loadedWithdrawalsMap[reqId];
+  const dest = w?.payout_destination_full || w?.masked_destination || '';
+  if (!dest) return;
+  navigator.clipboard?.writeText(dest).then(() => {
+    showToast(`Copied destination: ${dest}`, 'success');
+  }).catch(() => {
+    showToast(dest, 'info');
+  });
+}
+
+async function submitReleasePayout() {
+  const id = document.getElementById('payout-req-id').value;
+  const ref = document.getElementById('payout-utr-input').value.trim();
+  const notes = document.getElementById('payout-notes-input').value.trim();
+  if (!ref || ref.length < 3) {
+    showToast('Please enter a valid UPI / Bank UTR Reference Number', 'warning');
+    return;
+  }
+
+  const btn = document.getElementById('btn-confirm-release-payout');
+  btn.disabled = true;
+  btn.textContent = 'Releasing Payout...';
+
+  try {
+    const res = await AdminApi.markWithdrawalPaid(id, ref, notes || 'Marked PAID via Admin Console');
+    document.getElementById('release-payout-modal').classList.add('hidden');
+    showToast(res.message || 'Payout released & marked PAID! User notified.', 'success');
+    loadWithdrawalsData();
+  } catch (err) {
+    showToast(`Payout update failed: ${err.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✓ Confirm & Release Payout';
+  }
+}
+
+async function retryWithdrawal(id) {
+  try {
+    const res = await AdminApi.retryWithdrawal(id, 'Retried via Admin Console');
+    showToast(res.message || 'Reset to APPROVED', 'success');
+    loadWithdrawalsData();
+  } catch (err) {
+    showToast(`Retry failed: ${err.message}`, 'error');
+  }
+}
+
+// ------------------------------------------------------------------------------
+// 4. WALLETS & LEDGER
+// ------------------------------------------------------------------------------
+async function loadWalletsData() {
+  const tbody = document.getElementById('wallets-table-body');
+  const search = document.getElementById('tx-search-input')?.value || '';
+  const type = document.getElementById('tx-type-filter')?.value || 'ALL';
+
+  tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">Loading ledger...</td></tr>`;
+
+  try {
+    const data = await AdminApi.listTransactions(search, type, 40, 0);
+    const items = data.transactions || [];
+    if (!items.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">No transactions found.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = items.map(t => `
+      <tr>
+        <td class="font-mono text-xs text-slate-400">${escapeHtml((t.id || '').substring(0, 10))}...</td>
+        <td>
+          <div class="font-medium text-slate-800">${escapeHtml(t.user_name || 'User')}</div>
+          <div class="text-xs text-slate-400">${escapeHtml(t.user_email)}</div>
+        </td>
+        <td>
+          <span class="font-mono font-bold ${t.type === 'CREDIT' ? 'text-emerald-600' : 'text-rose-600'}">
+            ${t.type === 'CREDIT' ? '+' : '-'}${Number(t.amount || 0).toLocaleString()}
+          </span>
+        </td>
+        <td><span class="badge ${t.type === 'CREDIT' ? 'badge-active' : 'badge-rejected'}">${escapeHtml(t.type)}</span></td>
+        <td class="text-xs text-slate-600">${escapeHtml(t.description || '-')}</td>
+        <td class="font-mono text-xs text-slate-400">${escapeHtml(t.reference_id || '-')}</td>
+        <td class="text-xs text-slate-500">${new Date(t.created_at).toLocaleString()}</td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-rose-500">Error: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+function openManualAdjustmentModal() {
+  const userId = document.getElementById('btn-modal-manual-adjust')?.getAttribute('data-user-id');
+  if (!userId) return;
+  document.getElementById('adj-user-id-display').textContent = userId;
+  document.getElementById('adj-amount-input').value = '';
+  document.getElementById('adj-reason-input').value = '';
+  document.getElementById('manual-adjust-modal').classList.remove('hidden');
+}
+
+async function submitManualAdjustment() {
+  const userId = document.getElementById('adj-user-id-display').textContent;
+  const amount = document.getElementById('adj-amount-input').value;
+  const type = document.getElementById('adj-type-select').value;
+  const reason = document.getElementById('adj-reason-input').value;
+
+  if (!amount || parseInt(amount, 10) <= 0) {
+    showToast('Enter a valid positive coin amount', 'warning');
+    return;
+  }
+  if (!reason.trim()) {
+    showToast('Audit reason is mandatory', 'warning');
+    return;
+  }
+
+  try {
+    const res = await AdminApi.manualWalletAdjustment(userId, amount, type, reason.trim());
+    showToast(`Wallet adjusted! New balance: ${Number(res.new_balance).toLocaleString()} coins`, 'success');
+    document.getElementById('manual-adjust-modal').classList.add('hidden');
+    loadWalletsData();
+  } catch (err) {
+    showToast(`Adjustment failed: ${err.message}`, 'error');
+  }
+}
+
+// ------------------------------------------------------------------------------
+// 5. ADS MANAGEMENT SYSTEM
+// ------------------------------------------------------------------------------
+async function loadAdsData() {
+  const tbody = document.getElementById('ads-placements-table-body');
+  if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">Loading ad placements...</td></tr>`;
+
+  try {
+    const data = await AdminApi.getAdConfigs();
+    const g = data.global || {};
+    cachedPlacements = data.placements || [];
+
+    document.getElementById('ad-global-enabled').checked = g.ads_enabled !== false;
+    document.getElementById('ad-global-testmode').checked = g.is_test_mode !== false;
+    document.getElementById('ad-global-vip-free').checked = g.premium_ad_free !== false;
+    document.getElementById('ad-global-cooldown').value = g.global_cooldown_seconds ?? 15;
+    document.getElementById('ad-global-daily-cap').value = g.max_ads_per_user_per_day ?? 60;
+    document.getElementById('ad-global-app-id').value = g.admob_app_id || '';
+    document.getElementById('ad-global-rewarded-id').value = g.default_rewarded_unit_id || '';
+    document.getElementById('ad-global-interstitial-id').value = g.default_interstitial_unit_id || '';
+    document.getElementById('ad-global-banner-id').value = g.default_banner_unit_id || '';
+
+    if (!cachedPlacements.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">No ad placements configured. Add one above!</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = cachedPlacements.map(p => `
+      <tr>
+        <td>
+          <div class="font-bold text-slate-900 text-xs">${escapeHtml(p.title)}</div>
+          <div class="text-[11px] font-mono text-purple-700">${escapeHtml(p.placement_key)}</div>
+          ${p.notes ? `<div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(p.notes)}</div>` : ''}
+        </td>
+        <td><span class="text-xs font-semibold text-slate-700">${escapeHtml(p.screen_name)}</span></td>
+        <td><span class="text-[11px] font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-700">${escapeHtml(p.trigger_when)}</span></td>
+        <td><span class="badge ${p.ad_format === 'REWARDED' ? 'badge-approved' : 'badge-neutral'}">${escapeHtml(p.ad_format)}</span></td>
+        <td class="text-xs text-slate-600">
+          <div>Cooldown: <b>${p.cooldown_seconds}s</b> • Ads: <b>${p.ads_required}</b></div>
+          <div class="text-[11px] text-slate-400">Every ${p.frequency_count} action(s) • Cap: ${p.daily_cap || '∞'}${p.skip_for_premium ? ' • VIP Ad-Free' : ''}</div>
+        </td>
+        <td>
+          <span class="badge ${p.is_enabled ? 'badge-active' : 'badge-suspended'}">${p.is_enabled ? 'Enabled' : 'Paused'}</span>
+        </td>
+        <td>
+          <div class="flex items-center gap-1.5">
+            <button onclick="openAdPlacementModal('${p.id}')" class="px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 rounded">Edit</button>
+            <button onclick="quickTogglePlacement('${p.id}')" class="px-2 py-1 text-xs font-semibold ${p.is_enabled ? 'text-amber-600 hover:bg-amber-50' : 'text-emerald-600 hover:bg-emerald-50'} rounded">
+              ${p.is_enabled ? 'Pause' : 'Enable'}
+            </button>
+            <button onclick="deleteAdPlacement('${p.id}', '${escapeHtml(p.title)}')" class="px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded">Remove</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-rose-500">Error: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function saveGlobalAdConfig() {
+  try {
+    const res = await AdminApi.updateGlobalAdConfig({
+      ads_enabled: document.getElementById('ad-global-enabled').checked,
+      is_test_mode: document.getElementById('ad-global-testmode').checked,
+      premium_ad_free: document.getElementById('ad-global-vip-free').checked,
+      global_cooldown_seconds: document.getElementById('ad-global-cooldown').value,
+      max_ads_per_user_per_day: document.getElementById('ad-global-daily-cap').value,
+      admob_app_id: document.getElementById('ad-global-app-id').value.trim(),
+      default_rewarded_unit_id: document.getElementById('ad-global-rewarded-id').value.trim(),
+      default_interstitial_unit_id: document.getElementById('ad-global-interstitial-id').value.trim(),
+      default_banner_unit_id: document.getElementById('ad-global-banner-id').value.trim()
+    });
+    showToast(res.message || 'Global Ad Settings saved', 'success');
+  } catch (err) {
+    showToast(`Save failed: ${err.message}`, 'error');
+  }
+}
+
+function openAdPlacementModal(placementId) {
+  const existing = placementId ? cachedPlacements.find(p => p.id === placementId) : null;
+  document.getElementById('ad-modal-title').textContent = existing ? 'Edit Ad Placement' : 'Add New Ad Placement';
+  document.getElementById('ap-id').value = existing?.id || '';
+  document.getElementById('ap-key').value = existing?.placement_key || '';
+  document.getElementById('ap-title').value = existing?.title || '';
+  document.getElementById('ap-screen').value = existing?.screen_name || 'HomeScreen';
+  document.getElementById('ap-trigger').value = existing?.trigger_when || 'ON_BUTTON_TAP';
+  document.getElementById('ap-format').value = existing?.ad_format || 'REWARDED';
+  document.getElementById('ap-cooldown').value = existing?.cooldown_seconds ?? 15;
+  document.getElementById('ap-frequency').value = existing?.frequency_count ?? 1;
+  document.getElementById('ap-ads-required').value = existing?.ads_required ?? 1;
+  document.getElementById('ap-daily-cap').value = existing?.daily_cap ?? 15;
+  document.getElementById('ap-delay').value = existing?.min_delay_seconds ?? 0;
+  document.getElementById('ap-unit-id').value = existing?.ad_unit_id || '';
+  document.getElementById('ap-notes').value = existing?.notes || '';
+  document.getElementById('ap-enabled').checked = existing ? existing.is_enabled !== false : true;
+  document.getElementById('ap-skip-vip').checked = existing ? Boolean(existing.skip_for_premium) : false;
+  document.getElementById('ad-placement-modal').classList.remove('hidden');
+}
+
+async function submitAdPlacement() {
+  const payload = {
+    id: document.getElementById('ap-id').value || null,
+    placement_key: document.getElementById('ap-key').value.trim(),
+    title: document.getElementById('ap-title').value.trim(),
+    screen_name: document.getElementById('ap-screen').value,
+    trigger_when: document.getElementById('ap-trigger').value,
+    ad_format: document.getElementById('ap-format').value,
+    cooldown_seconds: document.getElementById('ap-cooldown').value,
+    frequency_count: document.getElementById('ap-frequency').value,
+    ads_required: document.getElementById('ap-ads-required').value,
+    daily_cap: document.getElementById('ap-daily-cap').value,
+    min_delay_seconds: document.getElementById('ap-delay').value,
+    ad_unit_id: document.getElementById('ap-unit-id').value.trim(),
+    notes: document.getElementById('ap-notes').value.trim(),
+    is_enabled: document.getElementById('ap-enabled').checked,
+    skip_for_premium: document.getElementById('ap-skip-vip').checked
+  };
+
+  if (!payload.placement_key || !payload.title) {
+    showToast('Placement key and title are required', 'warning');
+    return;
+  }
+
+  try {
+    const res = await AdminApi.saveAdPlacement(payload);
+    showToast(res.message || 'Ad placement saved', 'success');
+    document.getElementById('ad-placement-modal').classList.add('hidden');
+    loadAdsData();
+  } catch (err) {
+    showToast(`Save failed: ${err.message}`, 'error');
+  }
+}
+
+async function quickTogglePlacement(id) {
+  const p = cachedPlacements.find(item => item.id === id);
+  if (!p) return;
+  try {
+    await AdminApi.saveAdPlacement({ ...p, is_enabled: !p.is_enabled });
+    showToast(`${p.title} ${!p.is_enabled ? 'enabled' : 'paused'}`, 'success');
+    loadAdsData();
+  } catch (err) {
+    showToast(`Toggle failed: ${err.message}`, 'error');
+  }
+}
+
+async function deleteAdPlacement(id, title) {
+  if (!confirm(`Remove ad placement "${title}"?`)) return;
+  try {
+    const res = await AdminApi.deleteAdPlacement(id);
+    showToast(res.message || 'Ad placement removed', 'success');
+    loadAdsData();
+  } catch (err) {
+    showToast(`Delete failed: ${err.message}`, 'error');
+  }
+}
+
+// ------------------------------------------------------------------------------
+// 6. NOTIFICATIONS (MANUAL + AUTOMATIC + HISTORY)
+// ------------------------------------------------------------------------------
+function switchNotifTab(tab) {
+  const tabs = ['manual', 'auto', 'history'];
+  tabs.forEach(t => {
+    const btn = document.getElementById(`notif-tab-${t}`);
+    const panel = document.getElementById(`notif-panel-${t}`);
+    const active = t === tab;
+    if (btn) {
+      btn.className = active
+        ? 'px-4 py-2 rounded-lg text-xs font-bold bg-purple-700 text-white'
+        : 'px-4 py-2 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
+    }
+    if (panel) panel.classList.toggle('hidden', !active);
+  });
+
+  if (tab === 'auto') loadAutomationsData();
+  if (tab === 'history') {
+    loadAnnouncementsHistory();
+    loadRecentDeliveryLogs();
+  }
+}
+
+function applyPushPreset(preset) {
+  const presets = {
+    quiz: {
+      cat: 'QUIZ_REMINDER',
+      aud: 'ALL',
+      link: 'quizguru://quiz',
+      title: 'Daily Quiz Challenge is Live! 🧠',
+      body: 'Answer 10 questions now and collect bonus coins into your wallet!'
+    },
+    lootbox: {
+      cat: 'LOOT_BOX_AVAILABLE',
+      aud: 'ALL',
+      link: 'quizguru://lootbox',
+      title: 'Mystery Loot Box Reset! 🎁',
+      body: 'Open your daily Mystery Loot Box today and win up to 50 coins!'
+    },
+    scratch: {
+      cat: 'SCRATCH_CARD_AVAILABLE',
+      aud: 'ALL',
+      link: 'quizguru://scratch',
+      title: 'Fresh Scratch Cards Ready! ✨',
+      body: 'Your daily scratch cards have refreshed at 12 AM IST. Scratch & win!'
+    },
+    referral: {
+      cat: 'REFERRAL_QUALIFIED',
+      aud: 'UNQUALIFIED_REFERRALS',
+      link: 'quizguru://withdrawals',
+      title: 'Claim +100 Referral Bonus Coins! 🤝',
+      body: 'Complete tasks and keep your 1st withdrawal to unlock +100 bonus coins for you & +300 for your friend!'
+    }
+  };
+  const p = presets[preset];
+  if (!p) return;
+  document.getElementById('compose-category').value = p.cat;
+  document.getElementById('compose-audience').value = p.aud;
+  document.getElementById('compose-deeplink').value = p.link;
+  document.getElementById('compose-title').value = p.title;
+  document.getElementById('compose-body').value = p.body;
+  document.getElementById('compose-specific-user-wrap')?.classList.toggle('hidden', p.aud !== 'SPECIFIC_USER');
+  document.getElementById('preview-title').textContent = p.title;
+  document.getElementById('preview-body').textContent = p.body;
+  document.getElementById('preview-deeplink').textContent = p.link;
+}
+
+function setupAnnouncementListeners() {
+  const inputTitle = document.getElementById('compose-title');
+  const inputBody = document.getElementById('compose-body');
+  const inputDeepLink = document.getElementById('compose-deeplink');
+
+  inputTitle?.addEventListener('input', () => {
+    document.getElementById('preview-title').textContent = inputTitle.value.trim() || 'Daily Mystery Box Ready! 🎁';
+  });
+  inputBody?.addEventListener('input', () => {
+    document.getElementById('preview-body').textContent = inputBody.value.trim() || 'Open QuizGuru now to reveal your daily coin reward!';
+  });
+  inputDeepLink?.addEventListener('change', () => {
+    document.getElementById('preview-deeplink').textContent = inputDeepLink.value || 'quizguru://announcements';
+  });
+
+  const selectAudience = document.getElementById('compose-audience');
+  const specificWrap = document.getElementById('compose-specific-user-wrap');
+  selectAudience?.addEventListener('change', () => {
+    specificWrap?.classList.toggle('hidden', selectAudience.value !== 'SPECIFIC_USER');
+  });
+
+  document.getElementById('btn-send-announcement')?.addEventListener('click', handleSendAnnouncement);
+  document.getElementById('btn-refresh-announcements')?.addEventListener('click', () => {
+    loadAnnouncementsHistory();
+    loadRecentDeliveryLogs();
+  });
+}
+
+async function loadAnnouncementsData() {
+  try {
+    const stats = await AdminApi.getNotificationStats();
+    document.getElementById('stat-active-subs').textContent = Number(stats.active_subscriptions || 0).toLocaleString();
+    document.getElementById('stat-total-dispatched').textContent = Number(stats.total_delivery_attempts || 0).toLocaleString();
+    document.getElementById('stat-provider-accepted').textContent = Number(stats.provider_accepted || 0).toLocaleString();
+    document.getElementById('stat-total-announcements').textContent = Number(stats.total_announcements || 0).toLocaleString();
+    document.getElementById('stat-total-suppressed').textContent = Number(stats.suppressed_by_preferences || 0).toLocaleString();
+  } catch (err) {
+    console.warn('Notification stats error:', err);
+  }
+  loadAutomationsData();
+  loadAnnouncementsHistory();
+}
+
+async function loadAnnouncementsHistory() {
+  const tbody = document.getElementById('announcements-table-body');
+  if (!tbody) return;
+  tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">Loading broadcasts...</td></tr>`;
+
+  try {
+    const data = await AdminApi.getAnnouncements(30, 0);
+    const rows = data.announcements || [];
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">No broadcasts yet.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map(a => `
+      <tr>
+        <td class="max-w-xs">
+          <div class="font-bold text-slate-900 text-xs">${escapeHtml(a.title)}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(a.body)}</div>
+          ${a.error_message ? `<div class="text-[10px] text-rose-500 mt-0.5">${escapeHtml(a.error_message)}</div>` : ''}
+        </td>
+        <td><span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded text-[10px] font-bold">${escapeHtml(a.category)}</span></td>
+        <td><span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[10px] font-semibold">${escapeHtml(a.target_audience)}</span></td>
+        <td class="text-xs"><b>${a.sent_count || 0}</b> / ${a.target_count || 0}</td>
+        <td>
+          <span class="badge ${a.status === 'ACCEPTED' || a.status === 'SENT' ? 'badge-active' : a.status === 'FAILED' ? 'badge-rejected' : 'badge-pending'}">${escapeHtml(a.status)}</span>
+          ${a.onesignal_notification_id ? `<div class="text-[9px] text-slate-400 font-mono mt-0.5">${escapeHtml(a.onesignal_notification_id.substring(0, 12))}...</div>` : ''}
+        </td>
+        <td class="text-xs text-slate-500">${new Date(a.sent_at || a.created_at).toLocaleString()}</td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-rose-500">Error: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function loadRecentDeliveryLogs() {
+  const tbody = document.getElementById('delivery-logs-table-body');
+  if (!tbody) return;
+  tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">Loading delivery logs...</td></tr>`;
+
+  try {
+    const data = await AdminApi.getRecentDeliveryLogs(30);
+    const logs = data.logs || [];
+    if (!logs.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">No push deliveries logged yet.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = logs.map(l => `
+      <tr>
+        <td>
+          <div class="font-semibold text-xs text-slate-800">${escapeHtml(l.user_name || 'User')}</div>
+          <div class="text-[10px] text-slate-400">${escapeHtml(l.user_email || l.user_id || '')}</div>
+        </td>
+        <td><span class="text-[10px] font-bold px-2 py-0.5 bg-purple-50 text-purple-700 rounded">${escapeHtml(l.category)}</span></td>
+        <td><span class="badge ${l.provider_accepted ? 'badge-active' : l.status === 'FAILED' ? 'badge-rejected' : 'badge-pending'}">${escapeHtml(l.status)}</span></td>
+        <td class="font-mono text-[10px] text-slate-400">${l.onesignal_id ? escapeHtml(l.onesignal_id.substring(0, 14)) + '...' : '-'}</td>
+        <td class="text-[11px] text-slate-500 max-w-xs truncate">${escapeHtml(l.error_details || 'Accepted by OneSignal')}</td>
+        <td class="text-xs text-slate-500">${new Date(l.attempted_at).toLocaleString()}</td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-rose-500">Error: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function handleSendAnnouncement() {
+  const title = document.getElementById('compose-title').value.trim();
+  const body = document.getElementById('compose-body').value.trim();
+  const category = document.getElementById('compose-category').value;
+  const audience = document.getElementById('compose-audience').value;
+  const targetUserEmail = document.getElementById('compose-target-user')?.value.trim() || null;
+  const scheduleRaw = document.getElementById('compose-schedule')?.value || '';
+  const scheduledFor = scheduleRaw ? new Date(scheduleRaw).toISOString() : null;
+  const deepLink = document.getElementById('compose-deeplink').value;
+  const btnSend = document.getElementById('btn-send-announcement');
+
+  if (title.length < 3) {
+    showToast('Title must be at least 3 characters', 'warning');
+    return;
+  }
+  if (body.length < 5) {
+    showToast('Message body must be at least 5 characters', 'warning');
+    return;
+  }
+  if (audience === 'SPECIFIC_USER' && !targetUserEmail) {
+    showToast('Enter target user email or profile UUID', 'warning');
+    return;
+  }
+
+  btnSend.disabled = true;
+  btnSend.innerHTML = `<span>⏳</span> Sending to Mobile...`;
+
+  try {
+    const result = await AdminApi.sendAnnouncement(title, body, category, audience, deepLink, {}, targetUserEmail, scheduledFor);
+    if (result.edge_dispatched) {
+      showToast(`Push sent to OneSignal! Targets: ${result.eligible_count ?? result.target_count}, ID: ${result.onesignal_notification_id || 'OK'}`, 'success');
+    } else {
+      showToast(`Saved broadcast (${result.target_count} targets). Push note: ${result.provider_error || 'Check OneSignal device subscription'}`, 'warning');
+    }
+
+    document.getElementById('compose-title').value = '';
+    document.getElementById('compose-body').value = '';
+    document.getElementById('compose-schedule').value = '';
+    loadAnnouncementsData();
+  } catch (err) {
+    showToast(`Failed to send push: ${err.message}`, 'error');
+  } finally {
+    btnSend.disabled = false;
+    btnSend.innerHTML = `<span>🚀</span> Send Push to Mobile`;
+  }
+}
+
+async function loadAutomationsData() {
+  const grid = document.getElementById('automation-rules-grid');
+  if (!grid) return;
+
+  try {
+    const data = await AdminApi.getNotificationAutomations();
+    cachedAutomations = data.rules || [];
+    if (!cachedAutomations.length) {
+      grid.innerHTML = `<div class="col-span-2 text-center py-6 text-slate-400">No automation rules found.</div>`;
+      return;
+    }
+
+    grid.innerHTML = cachedAutomations.map(r => {
+      const isRealtimeEvent = r.target_audience === 'EVENT_USER';
+      return `
+        <div class="admin-card p-5 space-y-3 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm">${escapeHtml(r.title)}</h4>
+                <div class="text-[11px] font-mono text-purple-700">${escapeHtml(r.rule_key)} • ${escapeHtml(r.schedule_time_ist)}</div>
+              </div>
+              <span class="badge ${r.is_enabled ? 'badge-active' : 'badge-suspended'}">${r.is_enabled ? 'Auto ON' : 'Paused'}</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-2">${escapeHtml(r.description)}</p>
+            <div class="mt-3 p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+              <div class="text-xs font-bold text-slate-800">${escapeHtml(r.message_title)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(r.message_body)}</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+            <div class="text-[11px] text-slate-400">
+              Runs: <b>${r.total_runs || 0}</b>${r.last_run_at ? ` • Last: ${new Date(r.last_run_at).toLocaleDateString()}` : ''}
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="openAutomationModal('${r.rule_key}')" class="px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 rounded">Edit</button>
+              ${!isRealtimeEvent
+                ? `<button onclick="triggerAutomation('${r.rule_key}')" class="px-2.5 py-1 text-xs font-bold text-white bg-purple-700 hover:bg-purple-800 rounded">Run Now</button>`
+                : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch (err) {
+    grid.innerHTML = `<div class="col-span-2 text-center py-6 text-rose-500">Error loading rules: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function openAutomationModal(ruleKey) {
+  const r = cachedAutomations.find(item => item.rule_key === ruleKey);
+  if (!r) return;
+  document.getElementById('auto-modal-title').textContent = r.title;
+  document.getElementById('auto-rule-key').value = r.rule_key;
+  document.getElementById('auto-msg-title').value = r.message_title;
+  document.getElementById('auto-msg-body').value = r.message_body;
+  document.getElementById('auto-deep-link').value = r.deep_link;
+  document.getElementById('auto-schedule').value = r.schedule_time_ist;
+  document.getElementById('auto-cooldown').value = r.cooldown_hours;
+  document.getElementById('auto-enabled').checked = r.is_enabled !== false;
+  document.getElementById('automation-edit-modal').classList.remove('hidden');
+}
+
+async function submitAutomationEdit() {
+  try {
+    const res = await AdminApi.updateNotificationAutomation({
+      rule_key: document.getElementById('auto-rule-key').value,
+      message_title: document.getElementById('auto-msg-title').value.trim(),
+      message_body: document.getElementById('auto-msg-body').value.trim(),
+      deep_link: document.getElementById('auto-deep-link').value.trim(),
+      schedule_time_ist: document.getElementById('auto-schedule').value.trim(),
+      cooldown_hours: document.getElementById('auto-cooldown').value,
+      is_enabled: document.getElementById('auto-enabled').checked
+    });
+    showToast(res.message || 'Automation rule saved', 'success');
+    document.getElementById('automation-edit-modal').classList.add('hidden');
+    loadAutomationsData();
+  } catch (err) {
+    showToast(`Save failed: ${err.message}`, 'error');
+  }
+}
+
+async function triggerAutomation(ruleKey) {
+  if (!confirm(`Run "${ruleKey}" and push notifications directly to eligible mobile devices now?`)) return;
+  try {
+    const res = await AdminApi.triggerAutomationNow(ruleKey);
+    if (res.edge_dispatched) {
+      showToast(`Automation sent! Reached ${res.eligible_count} mobile users via OneSignal.`, 'success');
+    } else {
+      showToast(res.provider_error || `Prepared ${res.target_count} targets`, 'warning');
+    }
+    loadAutomationsData();
+    loadAnnouncementsData();
+  } catch (err) {
+    showToast(`Run failed: ${err.message}`, 'error');
+  }
+}
+
+// ------------------------------------------------------------------------------
+// 7. REWARD CONFIGURATION (MODAL BASED)
+// ------------------------------------------------------------------------------
+async function loadRewardsData() {
+  const tbody = document.getElementById('rewards-table-body');
+  tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">Loading reward configs...</td></tr>`;
+
+  try {
+    const data = await AdminApi.getRewardConfigs();
+    cachedRewards = data.rewards || [];
+
+    tbody.innerHTML = cachedRewards.map(r => `
+      <tr>
+        <td class="font-bold text-slate-800">${escapeHtml((r.activity_type || '').replace(/_/g, ' '))}</td>
+        <td class="font-mono text-purple-700 font-bold">${Number(r.reward_amount || 0).toLocaleString()}</td>
+        <td>${r.daily_limit || 'Unlimited'}</td>
+        <td>${r.cooldown_seconds ? `${r.cooldown_seconds}s` : 'None'}</td>
+        <td><span class="badge ${r.is_active ? 'badge-active' : 'badge-suspended'}">${r.is_active ? 'Active' : 'Disabled'}</span></td>
+        <td class="text-xs text-slate-500">${new Date(r.updated_at).toLocaleDateString()}</td>
+        <td>
+          <button onclick="openRewardEditModal('${escapeHtml(r.activity_type)}')" class="px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 rounded">Edit</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-rose-500">Error: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+function openRewardEditModal(activityType) {
+  const r = cachedRewards.find(item => item.activity_type === activityType);
+  if (!r) return;
+  document.getElementById('rw-modal-title').textContent = `Edit ${activityType.replace(/_/g, ' ')}`;
+  document.getElementById('rw-activity-type').value = r.activity_type;
+  document.getElementById('rw-amount').value = r.reward_amount ?? 0;
+  document.getElementById('rw-limit').value = r.daily_limit ?? 0;
+  document.getElementById('rw-cooldown').value = r.cooldown_seconds ?? 0;
+  document.getElementById('rw-active').checked = r.is_active !== false;
+  document.getElementById('reward-edit-modal').classList.remove('hidden');
+}
+
+async function submitRewardEdit() {
+  const activityType = document.getElementById('rw-activity-type').value;
+  const amount = document.getElementById('rw-amount').value;
+  const limit = document.getElementById('rw-limit').value;
+  const cooldown = document.getElementById('rw-cooldown').value;
+  const active = document.getElementById('rw-active').checked;
+
+  try {
+    const res = await AdminApi.updateRewardConfig(activityType, amount, limit, cooldown, active);
+    showToast(res.message || 'Reward configuration saved', 'success');
+    document.getElementById('reward-edit-modal').classList.add('hidden');
+    loadRewardsData();
+  } catch (err) {
+    showToast(`Save failed: ${err.message}`, 'error');
+  }
+}
+
+// ------------------------------------------------------------------------------
+// 8. QUIZ QUESTION BANK (WITH CATEGORIES, EDIT & DELETE)
+// ------------------------------------------------------------------------------
+async function loadQuizCategoriesCache() {
+  if (cachedCategories.length) return;
+  try {
+    const res = await AdminApi.getQuizCategories();
+    cachedCategories = res.categories || [];
+    const filterSel = document.getElementById('quiz-category-filter');
+    const modalSel = document.getElementById('q-category-select');
+    if (filterSel) {
+      filterSel.innerHTML = `<option value="">All Categories</option>` +
+        cachedCategories.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+    }
+    if (modalSel) {
+      modalSel.innerHTML = cachedCategories.length
+        ? cachedCategories.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('')
+        : `<option value="">General Knowledge</option>`;
+    }
+  } catch (e) {
+    console.warn('Category load warning:', e);
+  }
+}
+
+async function loadQuizzesData() {
+  await loadQuizCategoriesCache();
+  const tbody = document.getElementById('quizzes-table-body');
+  const search = document.getElementById('quiz-search-input')?.value || '';
+  const catId = document.getElementById('quiz-category-filter')?.value || null;
+
+  tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">Loading questions...</td></tr>`;
+
+  try {
+    const data = await AdminApi.getQuizQuestions(catId, search, 60, 0);
+    cachedQuestions = data.questions || [];
+    if (!cachedQuestions.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">No questions matched.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = cachedQuestions.map(q => `
+      <tr>
+        <td class="font-mono text-xs text-slate-400">${escapeHtml((q.id || '').substring(0, 8))}...</td>
+        <td><span class="text-xs font-semibold px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded">${escapeHtml(q.category_name || q.category_id || 'General')}</span></td>
+        <td class="font-medium text-slate-800 text-sm max-w-xs truncate">${escapeHtml(q.question_text)}</td>
+        <td><span class="font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-xs">${escapeHtml(q.correct_option_key || 'N/A')}</span></td>
+        <td><span class="text-xs font-bold text-slate-600">${escapeHtml(q.difficulty)}</span></td>
+        <td><span class="badge ${q.is_active ? 'badge-active' : 'badge-suspended'}">${q.is_active ? 'Active' : 'Disabled'}</span></td>
+        <td>
+          <div class="flex items-center gap-1.5">
+            <button onclick="openQuestionModal('${escapeHtml(q.id)}')" class="px-2 py-1 text-xs text-indigo-600 hover:bg-indigo-50 rounded font-semibold">Edit</button>
+            <button onclick="deleteQuizQuestion('${escapeHtml(q.id)}')" class="px-2 py-1 text-xs text-rose-600 hover:bg-rose-50 rounded font-semibold">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-rose-500">Error: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function openQuestionModal(questionId) {
+  await loadQuizCategoriesCache();
+  const existing = questionId ? cachedQuestions.find(q => q.id === questionId) : null;
+  document.getElementById('q-modal-title').textContent = existing ? 'Edit Quiz Question' : 'Add Quiz Question';
+  document.getElementById('q-id-input').value = existing?.id || '';
+  document.getElementById('q-text-input').value = existing?.question_text || '';
+  if (existing?.category_id) {
+    document.getElementById('q-category-select').value = existing.category_id;
+  }
+  document.getElementById('q-difficulty-select').value = existing?.difficulty || 'MEDIUM';
+  document.getElementById('q-points-input').value = existing?.points || 10;
+  document.getElementById('q-correct-key-select').value = existing?.correct_option_key || 'A';
+  document.getElementById('q-active-checkbox').checked = existing ? existing.is_active !== false : true;
+
+  const opts = Array.isArray(existing?.options) ? existing.options : [];
+  const getOpt = key => (opts.find(o => (o.key || '').toUpperCase() === key) || {}).text || '';
+  document.getElementById('q-opt-a').value = getOpt('A');
+  document.getElementById('q-opt-b').value = getOpt('B');
+  document.getElementById('q-opt-c').value = getOpt('C');
+  document.getElementById('q-opt-d').value = getOpt('D');
+
+  document.getElementById('question-modal').classList.remove('hidden');
+}
+
+async function submitQuestionForm() {
+  const id = document.getElementById('q-id-input').value.trim() || null;
+  const text = document.getElementById('q-text-input').value.trim();
+  const categoryId = document.getElementById('q-category-select').value || null;
+  const optA = document.getElementById('q-opt-a').value.trim();
+  const optB = document.getElementById('q-opt-b').value.trim();
+  const optC = document.getElementById('q-opt-c').value.trim();
+  const optD = document.getElementById('q-opt-d').value.trim();
+  const correctKey = document.getElementById('q-correct-key-select').value;
+  const difficulty = document.getElementById('q-difficulty-select').value;
+  const points = document.getElementById('q-points-input').value || 10;
+  const isActive = document.getElementById('q-active-checkbox').checked;
+
+  if (!text || !optA || !optB || !optC || !optD) {
+    showToast('Enter question text and all 4 options', 'warning');
+    return;
+  }
+
+  try {
+    const res = await AdminApi.saveQuizQuestion({
+      id,
+      question_text: text,
+      category_id: categoryId,
+      options: [
+        { key: 'A', text: optA },
+        { key: 'B', text: optB },
+        { key: 'C', text: optC },
+        { key: 'D', text: optD }
+      ],
+      correct_key: correctKey,
+      difficulty,
+      points,
+      is_active: isActive
+    });
+    showToast(res.message || 'Question saved', 'success');
+    document.getElementById('question-modal').classList.add('hidden');
+    loadQuizzesData();
+  } catch (err) {
+    showToast(`Save failed: ${err.message}`, 'error');
+  }
+}
+
+async function deleteQuizQuestion(id) {
+  if (!confirm('Delete this quiz question permanently?')) return;
+  try {
+    const res = await AdminApi.deleteQuizQuestion(id);
+    showToast(res.message || 'Question deleted', 'success');
+    loadQuizzesData();
+  } catch (err) {
+    showToast(`Delete failed: ${err.message}`, 'error');
+  }
+}
+
+// ------------------------------------------------------------------------------
+// 9. REFERRALS & VIP
+// ------------------------------------------------------------------------------
+async function loadReferralsData() {
+  const tbody = document.getElementById('referrals-table-body');
+  if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">Loading referrals...</td></tr>`;
+
+  try {
+    const data = await AdminApi.getReferralsOverview(60);
+    document.getElementById('ref-total-count').textContent = Number(data.total_referrals || 0).toLocaleString();
+    document.getElementById('ref-qualified-count').textContent = Number(data.qualified_referrals || 0).toLocaleString();
+    document.getElementById('ref-pending-count').textContent = Number(data.pending_referrals || 0).toLocaleString();
+    document.getElementById('ref-premium-count').textContent = Number(data.active_premium_users || 0).toLocaleString();
+
+    const rows = data.referrals || [];
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">No referrals recorded yet.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td class="font-mono text-xs font-bold text-purple-700">${escapeHtml(r.referral_code || '-')}</td>
+        <td>
+          <div class="font-semibold text-xs text-slate-800">${escapeHtml(r.referrer_name || 'User')}</div>
+          <div class="text-[10px] text-slate-400">${escapeHtml(r.referrer_email || '')}</div>
+        </td>
+        <td>
+          <div class="font-semibold text-xs text-slate-800">${escapeHtml(r.referred_name || 'User')}</div>
+          <div class="text-[10px] text-slate-400">${escapeHtml(r.referred_email || '')}</div>
+        </td>
+        <td><span class="badge ${r.status === 'QUALIFIED' ? 'badge-active' : 'badge-pending'}">${r.status === 'QUALIFIED' ? 'Credited' : 'Pending 1st Withdraw'}</span></td>
+        <td class="text-xs font-mono">+${r.referrer_coins_awarded || 0} / +${r.referred_coins_awarded || 0}</td>
+        <td class="text-xs text-slate-500">${new Date(r.created_at).toLocaleDateString()}</td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-rose-500">Error: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function remindPendingReferralsNow() {
+  await triggerAutomation('REFERRAL_CHEERUP_REMINDER');
+}
+
+// ------------------------------------------------------------------------------
+// 10. LEADERBOARD MONITOR
+// ------------------------------------------------------------------------------
+async function loadLeaderboardData() {
+  const container = document.getElementById('leaderboard-list');
+  const period = document.getElementById('leaderboard-period-select')?.value || 'WEEKLY';
+  if (!container) return;
+  container.innerHTML = `<div class="text-sm text-slate-400 py-4 text-center">Loading ${period} leaderboard...</div>`;
+
+  try {
+    const data = await AdminApi.getLeaderboardOverview(period, 50);
+    const entries = data.entries || [];
+    if (!entries.length) {
+      container.innerHTML = `<div class="text-sm text-slate-400 py-4 text-center">No verified earnings in this ${period} window yet.</div>`;
+      return;
+    }
+
+    container.innerHTML = entries.map((e, idx) => `
+      <div class="flex items-center justify-between p-3 hover:bg-slate-50">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs ${idx < 3 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">
+            #${e.rank || (idx + 1)}
+          </div>
+          <div>
+            <div class="font-semibold text-slate-800 text-sm">${escapeHtml(e.user_name || 'Quizzer')}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(e.email || '')}</div>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="font-bold text-purple-700 font-mono text-sm">${Number(e.coins_earned || 0).toLocaleString()} coins</div>
+          <div class="text-[10px] text-slate-400">${formatCoinsAsInr(e.coins_earned || 0)}</div>
+        </div>
+      </div>
+    `).join('');
+  } catch (err) {
+    container.innerHTML = `<div class="text-sm text-rose-500 py-4 text-center">Error: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+// ------------------------------------------------------------------------------
+// 11. CSV EXPORTS (DEDUPLICATED)
+// ------------------------------------------------------------------------------
+async function exportUsersCsv() {
+  try {
+    showToast('Generating users CSV...', 'info');
+    const data = await AdminApi.listUsers('', 'ALL', 1000, 0);
+    AdminApi.exportToCsv('quizguru_users_export.csv', data.users || []);
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function exportWithdrawalsCsv() {
+  try {
+    showToast('Generating withdrawals CSV...', 'info');
+    const data = await AdminApi.listWithdrawals('ALL', '', 1000, 0);
+    AdminApi.exportToCsv('quizguru_withdrawals_export.csv', data.withdrawals || []);
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function exportTransactionsCsv() {
+  try {
+    showToast('Generating transactions CSV...', 'info');
+    const data = await AdminApi.listTransactions('', 'ALL', 1000, 0);
+    AdminApi.exportToCsv('quizguru_transactions_export.csv', data.transactions || []);
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// ------------------------------------------------------------------------------
+// 12. AUDIT LOGS
+// ------------------------------------------------------------------------------
+async function loadSettingsData() {
+  const tbody = document.getElementById('audit-table-body');
+  tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400">Loading audit logs...</td></tr>`;
+
+  try {
+    const data = await AdminApi.getAuditLogs('ALL', 50, 0);
+    const logs = data.audit_logs || [];
+    if (!logs.length) {
+      tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400">No audit records yet.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = logs.map(l => `
+      <tr>
+        <td class="font-mono text-xs text-slate-500">${new Date(l.created_at).toLocaleString()}</td>
+        <td><span class="font-bold text-purple-700 text-xs">${escapeHtml(l.action_type)}</span></td>
+        <td class="text-xs">${escapeHtml(l.admin_email || 'Admin')}</td>
+        <td class="text-xs font-mono text-slate-600">${escapeHtml(l.target_entity)} (${escapeHtml(l.target_id ? l.target_id.substring(0, 10) : '-')})</td>
+        <td class="text-xs text-slate-500 font-mono max-w-xs truncate">${escapeHtml(JSON.stringify(l.details || {}))}</td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-rose-500">Error: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+// ------------------------------------------------------------------------------
+// 13. PROMO CODES & ANTI-FRAUD SECURITY CENTER
+// ------------------------------------------------------------------------------
+async function loadPromosData() {
+  const tbody = document.getElementById('promos-table-body');
+  if (!tbody) return;
+  tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">Loading promo codes...</td></tr>`;
+
+  try {
+    const data = await AdminApi.listPromoCodes();
+    const promos = data.promos || [];
+    if (!promos.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">No promo codes created yet.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = promos.map(p => `
+      <tr>
+        <td class="font-mono font-bold text-purple-700">${escapeHtml(p.code)}</td>
+        <td class="text-xs font-semibold text-slate-800">${escapeHtml(p.title)}</td>
+        <td class="font-bold text-emerald-700">+${Number(p.coin_reward || 0)} coins</td>
+        <td class="text-xs">${p.current_uses || 0} / ${p.max_uses || 0}</td>
+        <td><span class="badge ${p.is_active ? 'badge-active' : 'badge-suspended'}">${p.is_active ? 'Active' : 'Disabled'}</span></td>
+        <td>
+          <div class="flex gap-2">
+            <button onclick="deletePromoCode('${p.id}')" class="px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-rose-500">Error: ${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function submitPromoCode() {
+  const code = document.getElementById('promo-code-input')?.value.trim();
+  const title = document.getElementById('promo-title-input')?.value.trim();
+  const reward = document.getElementById('promo-reward-input')?.value;
+  const maxUses = document.getElementById('promo-maxuses-input')?.value;
+  const isActive = document.getElementById('promo-active-input')?.checked;
+
+  if (!code || code.length < 3) {
+    showToast('Enter a valid promo code (at least 3 chars)', 'warning');
+    return;
+  }
+  try {
+    const res = await AdminApi.savePromoCode({ code, title, coin_reward: reward, max_uses: maxUses, is_active: isActive });
+    showToast(res.message || 'Promo code saved!', 'success');
+    document.getElementById('promo-code-input').value = '';
+    loadPromosData();
+  } catch (err) {
+    showToast(`Save failed: ${err.message}`, 'error');
+  }
+}
+
+async function deletePromoCode(id) {
+  if (!confirm('Delete this promo code?')) return;
+  try {
+    await AdminApi.deletePromoCode(id);
+    showToast('Promo code deleted', 'info');
+    loadPromosData();
+  } catch (err) {
+    showToast(`Delete failed: ${err.message}`, 'error');
+  }
+}
+
+async function loadSecurityData() {
+  try {
+    const data = await AdminApi.getSecurityOverview();
+    const s = data.stats || {};
+    const cfg = data.config || {};
+
+    document.getElementById('sec-stat-devices').textContent = Number(s.total_devices || 0).toLocaleString();
+    document.getElementById('sec-stat-multiblocks').textContent = Number(s.multi_account_blocks_7d || 0).toLocaleString();
+    document.getElementById('sec-stat-banned').textContent = Number(s.banned_devices || 0).toLocaleString();
+    document.getElementById('sec-stat-highrisk').textContent = Number(s.high_risk_users || 0).toLocaleString();
+    document.getElementById('sec-stat-suspended').textContent = Number(s.suspended_users || 0).toLocaleString();
+
+    document.getElementById('sec-max-accounts').value = cfg.max_accounts_per_device || 1;
+    document.getElementById('sec-max-velocity').value = cfg.max_earning_actions_per_minute || 15;
+    document.getElementById('sec-flag-risk').value = cfg.auto_flag_withdrawal_risk_score ?? 60;
+    document.getElementById('sec-suspend-risk').value = cfg.auto_suspend_risk_score ?? 90;
+    document.getElementById('sec-exempt-admins').checked = cfg.exempt_admins !== false;
+    document.getElementById('sec-block-root').checked = cfg.block_rooted_devices !== false;
+    document.getElementById('sec-block-emulator').checked = cfg.block_emulators !== false;
+    document.getElementById('sec-block-debugger').checked = cfg.block_debugger !== false;
+    document.getElementById('sec-block-vpn').checked = Boolean(cfg.block_vpn_proxy);
+    document.getElementById('sec-block-same-ref').checked = cfg.block_same_device_referrals !== false;
+
+    const devTbody = document.getElementById('sec-devices-table-body');
+    const devices = data.devices || [];
+    devTbody.innerHTML = !devices.length
+      ? `<tr><td colspan="6" class="text-center py-6 text-slate-400">No devices registered yet.</td></tr>`
+      : devices.map(d => {
+          const flags = [];
+          if (d.is_rooted) flags.push(`<span class="badge badge-rejected">Root</span>`);
+          if (d.is_emulator) flags.push(`<span class="badge badge-rejected">Emulator</span>`);
+          if (!flags.length) flags.push(`<span class="badge badge-active">Clean</span>`);
+          const fpEsc = escapeHtml(d.device_fingerprint);
+          return `
+            <tr>
+              <td class="font-mono text-xs text-slate-600">${fpEsc.substring(0, 14)}...</td>
+              <td>
+                <div class="font-semibold text-slate-800 text-xs">${escapeHtml(d.device_model || 'Android')}</div>
+                <div class="text-[10px] text-slate-400">${escapeHtml(d.os_version || '')}</div>
+              </td>
+              <td>
+                <div class="font-bold text-xs text-purple-700">${d.accounts_count || 0} account(s)</div>
+                <div class="text-[10px] text-slate-500 max-w-xs truncate">${escapeHtml(d.account_emails)}</div>
+              </td>
+              <td><div class="flex gap-1">${flags.join('')}</div></td>
+              <td><span class="badge ${d.is_banned ? 'badge-rejected' : 'badge-active'}">${d.is_banned ? 'Banned' : 'Allowed'}</span></td>
+              <td>
+                <div class="flex flex-wrap gap-1.5">
+                  ${d.is_banned
+                    ? `<button onclick="toggleDeviceBan('${fpEsc}', false)" class="px-2 py-1 text-xs font-semibold text-emerald-600 hover:bg-emerald-50 rounded">Unban</button>`
+                    : `<button onclick="toggleDeviceBan('${fpEsc}', true)" class="px-2 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded">Ban Device</button>`}
+                  <button onclick="resetDeviceBindings('${fpEsc}')" class="px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 rounded">Reset Binding</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+    const evTbody = document.getElementById('sec-events-table-body');
+    const events = data.events || [];
+    evTbody.innerHTML = !events.length
+      ? `<tr><td colspan="6" class="text-center py-6 text-slate-400">No security incidents logged yet.</td></tr>`
+      : events.map(e => `
+          <tr>
+            <td class="font-bold text-xs text-slate-800">${escapeHtml(e.event_type)}</td>
+            <td><span class="badge ${e.severity === 'CRITICAL' || e.severity === 'HIGH' ? 'badge-rejected' : 'badge-pending'}">${escapeHtml(e.severity)}</span></td>
+            <td class="text-xs text-slate-600">${escapeHtml(e.email || 'Unknown')}</td>
+            <td class="font-bold text-xs text-rose-600">+${e.risk_points || 0}</td>
+            <td class="font-mono text-[11px] text-slate-500 max-w-xs truncate">${escapeHtml(JSON.stringify(e.details || {}))}</td>
+            <td class="text-xs text-slate-400">${new Date(e.created_at).toLocaleString()}</td>
+          </tr>
+        `).join('');
+  } catch (err) {
+    showToast(`Failed to load security shield: ${err.message}`, 'error');
+  }
+}
+
+async function saveSecurityConfig() {
+  try {
+    const res = await AdminApi.updateSecurityConfig({
+      max_accounts_per_device: document.getElementById('sec-max-accounts').value,
+      max_earning_actions_per_minute: document.getElementById('sec-max-velocity').value,
+      auto_flag_withdrawal_risk_score: document.getElementById('sec-flag-risk').value,
+      auto_suspend_risk_score: document.getElementById('sec-suspend-risk').value,
+      exempt_admins: document.getElementById('sec-exempt-admins').checked,
+      block_rooted_devices: document.getElementById('sec-block-root').checked,
+      block_emulators: document.getElementById('sec-block-emulator').checked,
+      block_debugger: document.getElementById('sec-block-debugger').checked,
+      block_vpn_proxy: document.getElementById('sec-block-vpn').checked,
+      block_same_device_referrals: document.getElementById('sec-block-same-ref').checked
+    });
+    showToast(res.message || 'Security policy saved', 'success');
+    loadSecurityData();
+  } catch (err) {
+    showToast(`Save failed: ${err.message}`, 'error');
+  }
+}
+
+async function toggleDeviceBan(fingerprint, ban) {
+  let reason = null;
+  if (ban) {
+    reason = prompt('Reason for banning this device across all accounts:');
+    if (!reason || !reason.trim()) return;
+  }
+  try {
+    const res = await AdminApi.manageDeviceBan(fingerprint, ban, reason, false);
+    showToast(res.message || 'Device updated', 'success');
+    loadSecurityData();
+  } catch (err) {
+    showToast(`Failed: ${err.message}`, 'error');
+  }
+}
+
+async function resetDeviceBindings(fingerprint) {
+  if (!confirm('Reset device account bindings? This allows a fresh Gmail account to bind as primary on this phone.')) return;
+  try {
+    const res = await AdminApi.manageDeviceBan(fingerprint, false, null, true);
+    showToast(res.message || 'Device bindings cleared', 'success');
+    loadSecurityData();
+  } catch (err) {
+    showToast(`Reset failed: ${err.message}`, 'error');
+  }
+}
+
+async function resetUserRiskScore(userId) {
+  try {
+    const res = await AdminApi.resetUserRisk(userId);
+    showToast(res.message || 'Risk score reset', 'success');
+    loadUsersData(currentUsersPage);
+  } catch (err) {
+    showToast(`Reset failed: ${err.message}`, 'error');
+  }
+}
+
+  </script>
 </body>
 </html>
