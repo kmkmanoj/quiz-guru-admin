@@ -3297,23 +3297,31 @@ async function loadAnnouncementsHistory() {
       return;
     }
 
-    tbody.innerHTML = rows.map(a => `
+    tbody.innerHTML = rows.map(a => {
+      const sent = Number(a.sent_count || 0);
+      const total = Number(a.target_count || 0);
+      const failed = Number(a.failed_count || 0);
+      const unregNote = failed > 0 && /(no active fcm device|not registered an fcm device)/i.test(String(a.error_message || ''))
+        ? `(${failed} no app token)`
+        : (failed > 0 ? `(${failed} unreached)` : '');
+      return `
       <tr>
         <td class="max-w-xs">
           <div class="font-bold text-slate-900 text-xs">${escapeHtml(a.title)}</div>
           <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(a.body)}</div>
-          ${a.error_message ? `<div class="text-[10px] text-rose-500 mt-0.5">${escapeHtml(a.error_message)}</div>` : ''}
+          ${a.error_message ? `<div class="text-[10px] text-amber-600 mt-0.5">${escapeHtml(a.error_message)}</div>` : ''}
         </td>
         <td><span class="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded text-[10px] font-bold">${escapeHtml(a.category)}</span></td>
         <td><span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[10px] font-semibold">${escapeHtml(a.target_audience)}</span></td>
-        <td class="text-xs"><b>${a.sent_count || 0}</b> / ${a.target_count || 0} <span class="text-[10px] text-rose-500">(${a.failed_count || 0} fail)</span></td>
+        <td class="text-xs"><b>${sent}</b> / ${total} ${unregNote ? `<span class="text-[10px] text-amber-600">${unregNote}</span>` : ''}</td>
         <td>
           <span class="badge ${a.status === 'ACCEPTED' || a.status === 'SENT' ? 'badge-active' : a.status === 'FAILED' ? 'badge-rejected' : 'badge-pending'}">${escapeHtml(a.status)}</span>
-          ${a.onesignal_notification_id ? `<div class="text-[9px] text-slate-400 font-mono mt-0.5">${escapeHtml(a.onesignal_notification_id.substring(0, 18))}...</div>` : ''}
+          ${a.fcm_message_id ? `<div class="text-[9px] text-slate-400 font-mono mt-0.5">${escapeHtml(a.fcm_message_id.substring(0, 18))}...</div>` : ''}
         </td>
         <td class="text-xs text-slate-500">${new Date(a.sent_at || a.created_at).toLocaleString()}</td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-rose-500">Error: ${escapeHtml(err.message)}</td></tr>`;
   }
@@ -3340,7 +3348,7 @@ async function loadRecentDeliveryLogs() {
         </td>
         <td><span class="text-[10px] font-bold px-2 py-0.5 bg-purple-50 text-purple-700 rounded">${escapeHtml(l.category)}</span></td>
         <td><span class="badge ${l.provider_accepted ? 'badge-active' : l.status === 'FAILED' ? 'badge-rejected' : 'badge-pending'}">${escapeHtml(l.status)}</span></td>
-        <td class="font-mono text-[10px] text-slate-400">${(l.fcm_message_id || l.onesignal_id) ? escapeHtml(String(l.fcm_message_id || l.onesignal_id).substring(0, 18)) + '...' : '-'}</td>
+        <td class="font-mono text-[10px] text-slate-400">${l.fcm_message_id ? escapeHtml(String(l.fcm_message_id).substring(0, 18)) + '...' : '-'}</td>
         <td class="text-[11px] text-slate-500 max-w-xs truncate">${escapeHtml(l.error_details || 'Delivered via FCM HTTP v1')}</td>
         <td class="text-xs text-slate-500">${new Date(l.attempted_at).toLocaleString()}</td>
       </tr>
@@ -3381,7 +3389,10 @@ async function handleSendAnnouncement() {
   try {
     const result = await AdminApi.sendAnnouncement(title, body, category, audience, deepLink, {}, targetUserEmail, scheduledFor, imageUrl);
     if (result.edge_dispatched) {
-      showToast(`FCM Push Sent! Delivered: ${result.fcm_sent_count || 1}, Failed: ${result.fcm_failed_count || 0}`, 'success');
+      const sent = Number(result.fcm_sent_count || 0);
+      const unreg = Number(result.unregistered_users_count || 0);
+      const extra = unreg > 0 ? ` • ${unreg} user(s) have not opened the FCM app yet` : '';
+      showToast(`FCM Push Sent to ${sent} active device(s)${extra}`, 'success');
     } else {
       const errText = String(result.provider_error || 'No active FCM device token registered for selected user(s) yet.');
       showToast(`Saved to In-App Inbox (${result.target_count} users). FCM note: ${errText}`, 'warning');
